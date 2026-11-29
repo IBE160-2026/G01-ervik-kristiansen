@@ -1,12 +1,14 @@
 """Tester for formateringen i marin.kjerne.formatering mot de felles vektorene (AD-6)."""
 
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from marin.kjerne.formatering import format_grense, format_lus, format_uke, format_uke_i_tekst
+from marin.kilder.datasett import last
+from marin.kjerne.formatering import format_grense, format_kommune, format_lus, format_uke, format_uke_i_tekst
 from marin.kjerne.modeller import Uke
 
 # Flyttall i JSON leses som Decimal, så vektorene aldri går via binære flyttall.
@@ -76,3 +78,55 @@ def test_format_uke_i_tekst_har_ar_bare_i_et_annet_ar(uke, analyseuke, tekst):
 def test_format_uke_i_tekst_tar_bare_uker(uke, analyseuke):
     with pytest.raises(TypeError):
         format_uke_i_tekst(uke, analyseuke)
+
+
+# Kommunenavn (beslutning 2026-11-27 i Story 2.4, bare i backend)
+
+
+@pytest.mark.parametrize(
+    ("kommune", "tekst"),
+    [
+        ("GILDESKÅL", "Gildeskål"),
+        ("BØ I NORDLAND", "Bø i Nordland"),
+        ("HERØY I MØRE OG ROMSDAL", "Herøy i Møre og Romsdal"),
+        ("SØR-VARANGER", "Sør-Varanger"),
+        ("GÁIVUOTNA - KÅFJORD - KAIVUONO", "Gáivuotna - Kåfjord - Kaivuono"),
+        ("ÅLESUND", "Ålesund"),
+    ],
+)
+def test_format_kommune_gir_vanlig_skrivemate(kommune, tekst):
+    assert format_kommune(kommune) == tekst
+
+
+def test_format_kommune_gir_none_for_none():
+    assert format_kommune(None) is None
+
+
+def test_format_kommune_endrer_bare_hele_ordene_i_og_og():
+    # «I» og «OG» inne i et ord, som i «INDRE» og «OGNA», får stor forbokstav som før.
+    assert format_kommune("INDRE OGNA I OG") == "Indre Ogna i og"
+
+
+@pytest.fixture(scope="module")
+def kommunene() -> list[str]:
+    """Alle kommunene i datasett.json, hver én gang."""
+    return sorted({info.kommune for info, _ in last().anlegg if info.kommune is not None})
+
+
+def test_kommunene_i_datasettet_har_bare_store_bokstaver(kommunene):
+    # Forutsetningen for omgjøringen: BarentsWatch skriver kommunen med store bokstaver.
+    assert len(kommunene) > 100
+    assert all(kommune == kommune.upper() for kommune in kommunene)
+
+
+def test_format_kommune_endrer_bare_bokstavstorrelsen_for_kommunene_i_datasettet(kommunene):
+    for kommune in kommunene:
+        assert format_kommune(kommune).upper() == kommune
+
+
+def test_bare_i_og_og_har_liten_forbokstav_for_kommunene_i_datasettet(kommunene):
+    for kommune in kommunene:
+        for ordet in re.split(r"[\s-]+", format_kommune(kommune)):
+            if ordet and ordet not in {"i", "og"}:
+                assert not ordet[0].islower(), f"{kommune}: {ordet}"
+                assert ordet[1:] == ordet[1:].lower(), f"{kommune}: {ordet}"

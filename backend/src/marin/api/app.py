@@ -1,9 +1,9 @@
 """FastAPI-appen med rutene i kjerneflyten (AD-3, AD-9, AD-10).
 
 Startes med `uv run uvicorn marin.api.app:app` i backend/ (port 8000), med `--reload` i
-utvikling. Rutene svarer HTTP 501 til de bygges: søket i Story 2.4 og anlegget og
-prognosen i Story 2.5. Svarmodellene står likevel i skjemaet, slik at frontend kan bygges
-mot kontrakten.
+utvikling. Søket er bygget (Story 2.4). Rutene for anlegget og prognosen svarer HTTP 501
+til de bygges i Story 2.5. Svarmodellene står likevel i skjemaet, slik at frontend kan
+bygges mot kontrakten.
 
 Ved oppstart leses datasett.json én gang og holdes i minnet. Rutene får det gjennom
 avhengigheten `hent_datasett`, så 2.4 og 2.5 kan bruke det uavhengig av hverandre.
@@ -23,7 +23,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from marin.api.modeller import AnleggInfo, Anleggsvar, Detaljsvar
+from marin.api.sok import sok
 from marin.kilder.datasett import Datasett, last
+from marin.kjerne import modeller as kjerne
+from marin.kjerne.formatering import format_kommune
 
 UTVIKLINGSOPPHAV: Final = "http://localhost:3000"
 """Next.js i utvikling (`npm run dev`). Det eneste opphavet CORS tillater (AD-9)."""
@@ -67,10 +70,25 @@ def _ikke_bygget(detail: str) -> HTTPException:
     return HTTPException(status_code=501, detail=detail)
 
 
+def til_anlegginfo(info: kjerne.AnleggInfo) -> AnleggInfo:
+    """Anleggsinfo fra kjernen som API-modell, med kommunen i vanlig skrivemåte.
+
+    Alle ruter som svarer med `AnleggInfo`, lager den her: søket nå, og anlegget og
+    prognosen i Story 2.5. Da får alle svarene samme skrivemåte, og datasett.json er
+    uendret (beslutning 2026-11-27 i Story 2.4).
+    """
+    return AnleggInfo(
+        lokalitetsnr=info.lokalitetsnr,
+        navn=info.navn,
+        kommune=format_kommune(info.kommune),
+        fylke=info.fylke,
+    )
+
+
 @ruter.get("/api/anlegg", summary="Søk etter anlegg")
 def sok_anlegg(q: str, datasett: DatasettAvhengighet) -> list[AnleggInfo]:
     """Anleggene som passer søket, sortert alfabetisk på navn (FR4–FR6)."""
-    raise _ikke_bygget("Søket er ikke bygget ennå. Det kommer i Story 2.4.")
+    return [til_anlegginfo(info) for info in sok((info for info, _ in datasett.anlegg), q)]
 
 
 @ruter.get("/api/anlegg/{lokalitetsnr}", summary="Hent anlegget")

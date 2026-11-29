@@ -1,9 +1,10 @@
 /**
  * Komponentene bruker bare tokennavn fra `@theme` (DESIGN.md). Sjekken leser alle kode-, CSS- og
  * SVG-filer under `src/`, også kommentarene, og feiler ved fargekoder, lengder i px, rem og em,
- * fontnavn, breddeklasser med tall og klasser med egne verdier i hakeparentes. `app/globals.css`,
- * der tokenene står, og den genererte `api/schema.ts` er unntatt. Den sjekker også at bare
- * filene under `api/` kaller `fetch` (AD-3).
+ * fontnavn, breddeklasser med tall og klasser med egne verdier i hakeparentes. Unntakene er
+ * treffene i `TILLATT`, hvert med en begrunnelse. `app/globals.css`, der tokenene står, og den
+ * genererte `api/schema.ts` er unntatt. Den sjekker også at bare filene under `api/` kaller
+ * `fetch` (AD-3).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,10 +17,16 @@ const UNNTATT = ['app/globals.css', 'api/schema.ts'];
 const ENDELSER = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.css', '.svg'];
 
 /**
- * Treff som er lov likevel, skrevet slik de står i fila. Lista er tom. Velger Story 2.4
- * `font-[600]` framfor egne vekttokens, legges klassen inn her.
+ * Treff som er lov likevel, skrevet slik de står i fila. Hvert treff dekker også variantene,
+ * som `desktop:font-[600]`. Senere unntak, som `border-2` eller nullverdier, legges inn her som
+ * egne strenger med begrunnelse, ikke som nye tokens.
  */
-const TILLATT: readonly string[] = [];
+const TILLATT: readonly string[] = [
+  // Vekt 600 uten egen typografirolle: navnet i treflisten (`hit-list-row`, `body` vekt 600) og
+  // etiketten over søkefeltet på forsiden. `--*: initial` fjerner fontvektene til Tailwind, og
+  // DESIGN.md har ingen vekttokens, så vekten skrives som egen verdi (Story 2.4).
+  'font-[600]',
+];
 
 /** Fontnavnene i `--font-sans`, uten anførselstegn, for eksempel `Segoe UI` og `Arial`. */
 function fontnavn(): string[] {
@@ -156,7 +163,8 @@ describe('mønstrene', () => {
     'className="p-[13px]"',
     'bg-[#123456]',
     'min-[700px]:block',
-    'font-[600]',
+    'font-[700]',
+    'min-w-[0]',
     'bg-accent/[0.37]',
     '[mask-type:alpha]',
     '[&>p]:mt-heading-gap',
@@ -179,7 +187,17 @@ describe('mønstrene', () => {
     '{ [navn: string]: string }',
     "'http://127.0.0.1:8000'",
     '«uke 42, 2026»',
+    'text-body font-[600]',
+    'desktop:font-[600]',
   ])('godtar %s', (tekst) => {
     expect(finnEgneVerdier(tekst, FONTER)).toEqual([]);
+  });
+
+  it('hvert unntak i TILLATT er et treff for mønstrene, så det ikke står der uten grunn', () => {
+    for (const unntak of TILLATT) {
+      expect(monstre(FONTER).some((regex) => [...unntak.matchAll(regex)].some(([funnet]) => funnet === unntak))).toBe(
+        true,
+      );
+    }
   });
 });
