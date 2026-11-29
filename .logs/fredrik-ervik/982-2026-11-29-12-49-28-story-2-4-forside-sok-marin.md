@@ -65,6 +65,14 @@ Fredrik ba meg flette PR #12 og så bygge Story 2.4 (Forside og søk) med `bmad-
   - Specen står som `done`, og Story 2.4 står som `review` i sprint-status.
 - **Løst i `issues.md`:** de fire punktene for 2.4 er løst: kildehenvisningen, skriftvekter og nullverdier, `global-error.tsx` og breddeklassene i `TILLATT`.
 - **`claude doctor`:** ingen feil i installasjonen. Siste automatiske oppdatering feilet (`install_failed`).
+- **PR:** Fredrik ba meg pushe grenen og lage PR-en: [PR #13](https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/13).
+  - Sjekken «Vercel» består.
+  - På forhåndsvisningen ga `vercel curl` disse svarene:
+    - `?q=langholm`, `?q=ÅDNØY` og `?q=11116` gir riktige treff med kommunen i vanlig skrivemåte.
+    - `?q=langvik` gir `[]`.
+    - `/api/anlegg/10560` gir fortsatt 501, som forventet før 2.5.
+    - Forsiden har fargeforklaringen, skjemaet og bunnteksten.
+    - `/anlegg/` har `href="/#sok"`.
 
 ### Åpne punkter
 - Story 2.11: legg samspillsradene for forsiden og toppfeltet inn i README-sjekklisten (`deferred-work.md`). Nettleserskriptene ligger bare i scratchpad for økten og kan bli slettet.
