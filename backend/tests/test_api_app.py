@@ -46,7 +46,7 @@ def klient(oppstart):
 # Rutene
 
 
-@pytest.mark.parametrize(("sti", "story"), [(SOK, "Story 2.4"), (ANLEGG, "Story 2.5"), (PROGNOSE, "Story 2.5")])
+@pytest.mark.parametrize(("sti", "story"), [(ANLEGG, "Story 2.5"), (PROGNOSE, "Story 2.5")])
 def test_rutene_svarer_501_til_de_bygges(klient, sti, story):
     svar = klient.get(sti)
     assert svar.status_code == 501

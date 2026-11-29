@@ -1,10 +1,10 @@
-"""Tekstformat for lusetall, grenser og uker (AD-6, NFR5).
+"""Tekstformat for lusetall, grenser, uker og kommunenavn (AD-6, NFR5).
 
 Lusetall skrives alltid med 2 desimaler og desimalkomma («0,50»). Grenser skrives med
 1 desimal («0,5»), som i briefen og R4-tekstene. Uker skrives «uke 42, 2026».
 Frontend får tilsvarende funksjoner i Story 2.2, testet mot de samme vektorene i
 backend/tests/data/format.json. I statustekstene skrives uker med `format_uke_i_tekst`,
-som bare finnes i backend.
+som bare finnes i backend. Kommunenavn skrives med `format_kommune`, også bare i backend.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -13,6 +13,9 @@ from marin.kjerne.modeller import Uke
 from marin.kjerne.tall import avrund
 
 _EN_DESIMAL = Decimal("0.1")
+
+_SMA_ORD = frozenset({"i", "og"})
+"""Hele ord som har liten forbokstav i et kommunenavn, som i «Herøy i Møre og Romsdal»."""
 
 
 def format_lus(verdi: Decimal) -> str:
@@ -44,6 +47,22 @@ def format_uke_i_tekst(uke: Uke, analyseuke: Uke) -> str:
         if not isinstance(verdi, Uke):
             raise TypeError(f"{navn} må være Uke, ikke {type(verdi).__name__}")
     return f"uke {uke.uke}" if uke.ar == analyseuke.ar else format_uke(uke)
+
+
+def format_kommune(kommune: str | None) -> str | None:
+    """Kommunenavnet med vanlig skrivemåte, for eksempel «Bø i Nordland» for «BØ I NORDLAND».
+
+    BarentsWatch skriver kommunen med store bokstaver. Navnet får `str.title()` på små
+    bokstaver, så hvert ord får stor forbokstav, også etter bindestrek («Sør-Varanger»).
+    Deretter får de hele ordene «i» og «og» liten forbokstav. `None` gir `None`.
+
+    API-et gjør om kommunen når det lager `AnleggInfo` (Story 2.4), så datasett.json og
+    BarentsWatch-leseren er uendret. Fylket står allerede med vanlig skrivemåte.
+    """
+    if kommune is None:
+        return None
+    ordene = kommune.lower().title().split(" ")
+    return " ".join(ordet.lower() if ordet.lower() in _SMA_ORD else ordet for ordet in ordene)
 
 
 def _med_komma(verdi: Decimal) -> str:

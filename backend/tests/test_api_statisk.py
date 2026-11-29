@@ -19,7 +19,7 @@ from marin.api.openapi import openapifil
 FORSIDE = "<!DOCTYPE html><html lang=\"nb\"><body>forsiden</body></html>"
 DETALJSIDE = "<!DOCTYPE html><html lang=\"nb\"><body>detaljsiden</body></html>"
 IKKE_FUNNET = "<!DOCTYPE html><html lang=\"nb\"><body>Fant ikke siden.</body></html>"
-SOK = "/api/anlegg?q=x"
+SOK = "/api/anlegg?q=langholm"
 
 
 @pytest.fixture(scope="module")
@@ -82,10 +82,10 @@ def test_detaljsiden_uten_skrastrek_omdirigeres_med_sporringen(montert):
 
 def test_api_rutene_kommer_foran_bygget(montert, uten_bygg):
     svar = montert.get(SOK)
-    assert svar.status_code == 501
+    assert svar.status_code == 200
     assert er_json(svar)
     assert svar.json() == uten_bygg.get(SOK).json()
-    assert "Story 2.4" in svar.json()["detail"]
+    assert [anlegg["navn"] for anlegg in svar.json()] == ["Langholmen", "Langholmen N"]
 
 
 @pytest.mark.parametrize("sti", ["/api/finnes-ikke", "/api/", "/api/anlegg/10560/finnes-ikke", "/api/index.html"])
@@ -127,8 +127,9 @@ def test_docs_virker_med_bygget_montert(montert):
 
 def test_uten_bygg_virker_api_rutene(uten_bygg):
     svar = uten_bygg.get(SOK)
-    assert svar.status_code == 501
-    assert "Story 2.4" in svar.json()["detail"]
+    assert svar.status_code == 200
+    assert er_json(svar)
+    assert [anlegg["lokalitetsnr"] for anlegg in svar.json()] == [11116, 34637]
 
 
 def test_uten_bygg_gir_forsiden_json_404(uten_bygg):
@@ -173,17 +174,40 @@ def test_appen_monterer_det_ekte_bygget_bare_nar_det_finnes():
     not (appmodul.FRONTEND_BYGG / "index.html").is_file(), reason="krever `npm run build` i frontend/"
 )
 def test_det_ekte_bygget_gir_forsiden_detaljsiden_og_den_norske_404_siden():
-    """Serverer frontend/out/ fra `npm run build`, så feil filstruktur i bygget eller den
-    engelske 404-siden til Next blir oppdaget."""
+    """Serverer frontend/out/ fra `npm run build`, så feil filstruktur i bygget, den engelske
+    404-siden til Next eller innhold som mangler i det statiske bygget blir oppdaget.
+
+    Innholdet sjekkes fordi lenken «Søk / bytt» en gang ble `/#function(){throw …}` i bygget,
+    og fordi skjemaet og bunnteksten må virke uten JavaScript (Story 2.4).
+    """
     with TestClient(lag_app()) as klient:
+        sider = {}
         for sti in ("/", "/anlegg/?nr=1"):
             svar = klient.get(sti)
             assert svar.status_code == 200, sti
             assert er_html(svar), sti
+            sider[sti] = svar.text
         svar = klient.get("/finnes-ikke")
         assert svar.status_code == 404
         assert "Fant ikke siden." in svar.text
         assert 'lang="nb"' in svar.text
+        sider["/finnes-ikke"] = svar.text
+
+    forside, detaljside = sider["/"], sider["/anlegg/?nr=1"]
+    assert 'href="/#sok"' in detaljside
+    assert "/#function" not in detaljside
+    for innhold in (
+        'role="search"',
+        'action="/"',
+        'method="get"',
+        'name="sok"',
+        'aria-live="polite"',
+        "Marin viser om lusetallene på anlegget ditt er på vei mot lusegrensen",
+    ):
+        assert innhold in forside, innhold
+    for sti, tekst in sider.items():
+        assert "Data levert av" in tekst, sti
+        assert "https://www.barentswatch.no/fiskehelse/" in tekst, sti
 
 
 def test_vercel_inngangen_gir_den_samme_appen():
