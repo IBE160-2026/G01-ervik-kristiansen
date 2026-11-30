@@ -30,6 +30,7 @@ Fredrik ba om spørsmålene som gjensto etter Story 2.6, svarte på dem, og ba m
 - **PR:** Fredrik ba meg pushe grenen og lage PR-en: [PR #16](https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/16).
   - Sjekken «Vercel» består. `vercel inspect` hang første gang og virket på andre forsøk.
   - På forhåndsvisningen ga `vercel curl` de besluttede tekstene for 10181 (2025 uke 35), 10054 (2026 uke 15), 10110 (2026 uke 10), 10147 (2025 uke 10), 10213 (2026 uke 16) og 10050 (2026 uke 42). 12022 (2026 uke 42) er uendret, og forsiden svarer 200.
+- **Slutt for dagen:** Fredrik ba meg pushe commit og logg. PR #16 er klar, men ikke flettet. Neste steg er Story 2.7.
 
 ### Åpne punkter
 Ingen nye. Fanetitlene (2.7) og kryssingsmarkøren (2.8) står i `issues.md` fra 2.6.
