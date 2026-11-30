@@ -73,6 +73,10 @@ Fredrik ba meg flette PR #12 og så bygge Story 2.4 (Forside og søk) med `bmad-
     - `/api/anlegg/10560` gir fortsatt 501, som forventet før 2.5.
     - Forsiden har fargeforklaringen, skjemaet og bunnteksten.
     - `/anlegg/` har `href="/#sok"`.
+- **Fletting:** Fredrik flettet PR #13 selv med `gh pr merge 13 --merge` (`37c94ba`).
+  - Vercel-bygget av `main` lyktes.
+  - I produksjon på https://g01-ervik-kristiansen.vercel.app gir søket på «langholm» de to treffene med «Gildeskål» og «Hadsel». Forsiden har fargeforklaringen og bunnteksten.
+  - Grenen `story/2-5-prognose-for-et-anlegg-i-api-et` er laget fra `main`, og Story 2.4 er satt til `done` der (`539469f`).
 
 ### Åpne punkter
 - Story 2.11: legg samspillsradene for forsiden og toppfeltet inn i README-sjekklisten (`deferred-work.md`). Nettleserskriptene ligger bare i scratchpad for økten og kan bli slettet.

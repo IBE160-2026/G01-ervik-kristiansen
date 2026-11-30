@@ -1,12 +1,14 @@
 """FastAPI-appen med rutene i kjerneflyten (AD-3, AD-9, AD-10).
 
 Startes med `uv run uvicorn marin.api.app:app` i backend/ (port 8000), med `--reload` i
-utvikling. Søket er bygget (Story 2.4). Rutene for anlegget og prognosen svarer HTTP 501
-til de bygges i Story 2.5. Svarmodellene står likevel i skjemaet, slik at frontend kan
-bygges mot kontrakten.
+utvikling. Rutene er søket, anlegget med de valgbare analyseukene, og prognosen for et
+anlegg og en analyseuke. Rutene regner ikke selv: prognosen settes sammen i
+`marin.api.detaljsvar` av det kjernen lager.
 
 Ved oppstart leses datasett.json én gang og holdes i minnet. Rutene får det gjennom
-avhengigheten `hent_datasett`, så 2.4 og 2.5 kan bruke det uavhengig av hverandre.
+avhengigheten `hent_datasett`. Et ukjent lokalitetsnummer gir 404 med `{"detail": …}`, også
+når uka er ugyldig. En uke som ikke kan velges, gir 422 i samme form som FastAPIs egne
+valideringsfeil, så 422 har én form i kontrakten.
 
 Finnes frontend-bygget (`frontend/out/` etter `npm run build`), serverer appen det på `/`
 etter alle `/api`-rutene, så Marin kan kjøres lokalt som én prosess (NFR1). På Vercel er
@@ -16,20 +18,35 @@ roten til backend `backend/`, så mappa finnes ikke der, og Vercel sender bare `
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Final
+from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from marin.api.modeller import AnleggInfo, Anleggsvar, Detaljsvar
+from marin.api.detaljsvar import bygg_detaljsvar, til_anlegginfo
+from marin.api.modeller import AnleggInfo, Anleggsvar, Detaljsvar, Feilsvar, Uke
 from marin.api.sok import sok
 from marin.kilder.datasett import Datasett, last
 from marin.kjerne import modeller as kjerne
-from marin.kjerne.formatering import format_kommune
+from marin.kjerne.konstanter import FORSTE_UKE, SISTE_UKE
+from marin.kjerne.omrade import omrade_fra_fylke
+from marin.kjerne.uker import alle_uker
 
 UTVIKLINGSOPPHAV: Final = "http://localhost:3000"
 """Next.js i utvikling (`npm run dev`). Det eneste opphavet CORS tillater (AD-9)."""
+
+ANALYSEUKER: Final = tuple(reversed(alle_uker(FORSTE_UKE, SISTE_UKE)))
+"""De valgbare analyseukene for de innebygde dataene, nyeste først (AD-14)."""
+
+FANT_IKKE_ANLEGGET: Final = "Fant ikke anlegget."
+"""Meldingen ved 404 for et ukjent lokalitetsnummer."""
+
+_UKJENT_ANLEGG: Final[dict[int | str, dict[str, Any]]] = {
+    404: {"model": Feilsvar, "description": FANT_IKKE_ANLEGGET}
+}
+"""404 i skjemaet, for rutene som tar et lokalitetsnummer."""
 
 
 def _frontend_bygg() -> Path | None:
@@ -65,23 +82,36 @@ ruter = APIRouter()
 """API-rutene. `lag_app` tar dem med før frontend-bygget, så de alltid kommer først."""
 
 
-def _ikke_bygget(detail: str) -> HTTPException:
-    # 501 Not Implemented til ruten bygges. Meldingen nevner storyen som bygger den.
-    return HTTPException(status_code=501, detail=detail)
+def finn_anlegg(lokalitetsnr: int, datasett: DatasettAvhengighet) -> tuple[kjerne.AnleggInfo, kjerne.Serie]:
+    """Avhengigheten som gir rutene anlegget og serien, eller 404 når nummeret er ukjent.
 
-
-def til_anlegginfo(info: kjerne.AnleggInfo) -> AnleggInfo:
-    """Anleggsinfo fra kjernen som API-modell, med kommunen i vanlig skrivemåte.
-
-    Alle ruter som svarer med `AnleggInfo`, lager den her: søket nå, og anlegget og
-    prognosen i Story 2.5. Da får alle svarene samme skrivemåte, og datasett.json er
-    uendret (beslutning 2026-11-27 i Story 2.4).
+    FastAPI kjører avhengighetene før den sjekker rutens egne parametere. Et ukjent nummer
+    gir derfor 404 også når `ar` eller `uke` mangler eller ikke er et tall.
     """
-    return AnleggInfo(
-        lokalitetsnr=info.lokalitetsnr,
-        navn=info.navn,
-        kommune=format_kommune(info.kommune),
-        fylke=info.fylke,
+    for info, serie in datasett.anlegg:
+        if info.lokalitetsnr == lokalitetsnr:
+            return info, serie
+    raise HTTPException(status_code=404, detail=FANT_IKKE_ANLEGGET)
+
+
+AnleggAvhengighet = Annotated[tuple[kjerne.AnleggInfo, kjerne.Serie], Depends(finn_anlegg)]
+
+
+def _valgt_analyseuke(ar: int, uke: int) -> kjerne.Uke:
+    # Tallene sammenlignes før det lages en Uke, fordi for eksempel Uke(2025, 53) gir
+    # ValueError og ville blitt til 500.
+    for analyseuke in ANALYSEUKER:
+        if (analyseuke.ar, analyseuke.uke) == (ar, uke):
+            return analyseuke
+    raise RequestValidationError(
+        [
+            {
+                "type": "value_error",
+                "loc": ("query", "uke"),
+                "msg": f"Uke {uke}, {ar} er ikke en valgbar analyseuke.",
+                "input": uke,
+            }
+        ]
     )
 
 
@@ -91,16 +121,23 @@ def sok_anlegg(q: str, datasett: DatasettAvhengighet) -> list[AnleggInfo]:
     return [til_anlegginfo(info) for info in sok((info for info, _ in datasett.anlegg), q)]
 
 
-@ruter.get("/api/anlegg/{lokalitetsnr}", summary="Hent anlegget")
-def hent_anlegg(lokalitetsnr: int, datasett: DatasettAvhengighet) -> Anleggsvar:
+@ruter.get("/api/anlegg/{lokalitetsnr}", summary="Hent anlegget", responses=_UKJENT_ANLEGG)
+def hent_anlegg(anlegg: AnleggAvhengighet) -> Anleggsvar:
     """Anlegget med de valgbare analyseukene og standarduka (FR6b, FR7)."""
-    raise _ikke_bygget("Ruten for anlegget er ikke bygget ennå. Den kommer i Story 2.5.")
+    info, _ = anlegg
+    return Anleggsvar(
+        anlegg=til_anlegginfo(info),
+        analyseuker=[Uke.model_validate(analyseuke) for analyseuke in ANALYSEUKER],
+        standard_analyseuke=Uke.model_validate(SISTE_UKE),
+    )
 
 
-@ruter.get("/api/anlegg/{lokalitetsnr}/prognose", summary="Hent prognosen")
-def hent_prognose(lokalitetsnr: int, ar: int, uke: int, datasett: DatasettAvhengighet) -> Detaljsvar:
+@ruter.get("/api/anlegg/{lokalitetsnr}/prognose", summary="Hent prognosen", responses=_UKJENT_ANLEGG)
+def hent_prognose(anlegg: AnleggAvhengighet, ar: int, uke: int) -> Detaljsvar:
     """Prognosen for anlegget med analyseuka `ar` og `uke` (FR7–FR20a)."""
-    raise _ikke_bygget("Prognosen er ikke bygget ennå. Den kommer i Story 2.5.")
+    info, serie = anlegg
+    analyseuke = _valgt_analyseuke(ar, uke)
+    return bygg_detaljsvar(info, serie, omrade_fra_fylke(info.fylke), analyseuke, "innebygd")
 
 
 def _ukjent_api_sti(sti: str) -> None:

@@ -10,7 +10,8 @@ import unicodedata
 import pytest
 from fastapi.testclient import TestClient
 
-from marin.api.app import app, til_anlegginfo
+from marin.api.app import app
+from marin.api.detaljsvar import til_anlegginfo
 from marin.api.sok import sok, sorteringsnokkel
 from marin.kilder.datasett import last
 from marin.kjerne.modeller import AnleggInfo
@@ -247,7 +248,7 @@ def test_ruten_gir_samme_rekkefolge_som_funksjonen(klient, anlegg):
     assert [a["lokalitetsnr"] for a in hent(klient, "vik")] == numre(sok(anlegg, "vik"))
 
 
-# Omgjøringen til API-modellen (brukes også av Story 2.5)
+# Omgjøringen til API-modellen (brukes av alle rutene)
 
 
 @pytest.mark.parametrize(

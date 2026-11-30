@@ -10,7 +10,7 @@ import inspect
 from decimal import Decimal
 
 import pytest
-from hjelp_serie import T5, T6, T8, T12, fortlopende, lag_serie
+from hjelp_serie import FLAT, T5, T6, T8, T9, T11, T12, fortlopende, lag_serie
 
 from marin.kjerne.modeller import Telling, Uke
 from marin.kjerne.omrade import Omrade
@@ -19,10 +19,6 @@ from marin.kjerne.trend import siste_telling, trendlinje, uker_til_grensen, vind
 
 SOR, NORD, UKJENT = Omrade.SOR, Omrade.NORD, Omrade.UKJENT
 D = Decimal
-
-T9 = [(Uke(2026, 38), "0.20"), (Uke(2026, 40), "0.30")]
-T11 = [(Uke(2026, 29), "0.30"), (Uke(2026, 30), "0.60")]
-FLAT = fortlopende(Uke(2026, 36), "0.10", "0.10", "0.10", "0.10", "0.10")
 
 
 def vist(vurdering: Vurdering) -> str:
