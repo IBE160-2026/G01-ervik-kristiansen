@@ -34,11 +34,14 @@ Fredrik ba meg pushe loggcommiten for Story 2.5, flette PR #14 og fortsette på 
   - Uvicorn i en kopi uten `backtest.json`: appen starter, gir bare grunnteksten og skriver én advarsel.
   - Uvicorn med fila, før review: 10560 og 12022 i 2026 uke 42 ga tekstene i malene, 16 % og 13 %.
 - **Testtid:** kjøringene tok 127 s og 142 s. Den var 73 s etter Story 2.5. 815 tester ble til 1 000, men jeg har ikke målt hva den nye tiden skyldes.
-- **Commit og status:** `4e69982`, ikke pushet. Specen står som `done`, og Story 2.6 står som `review` i sprint-status.
+- **Commit og status:** `4e69982`, pushet da PR-en ble laget. Specen står som `done`, og Story 2.6 står som `review` i sprint-status.
 - **Løst i `issues.md`:** forklaringen som egen funksjon og teksten uten telling, antallet i vinduet, FR19-eksempelet i PRD-en, reserveteksten uten `backtest.json` og tekstene ved «Ingen ny telling».
+- **PR:** Fredrik ba meg pushe grenen og lage PR-en: [PR #15](https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/15).
+  - Sjekken «Vercel» består.
+  - På forhåndsvisningen ga `vercel curl` de samme tekstene for 10560 og 12022 som lokalt, med 16 % og 13 % i usikkerhetsteksten. `backtest.json` er altså med i bygget.
+  - 2025 uke 53 gir 422, et ukjent nummer gir 404, og forsiden svarer 200.
 
 ### Åpne punkter
-- Story 2.6: kontroller på forhåndsvisningen på Vercel at usikkerhetsteksten har tallene, så `backtest.json` er med i bygget.
 - Fredrik: avgjør om forklaringen ved varsel og følg med skal ha en egen mal når trenden er fallende eller flat. 100 svar sier «har falt … passerer anlegget grensen» på en grense som ikke endres, og i 233 svar faller grensen til 0,2 uten at teksten sier det. Ingen av dem er i 2026 uke 42 (`deferred-work.md`).
 - Fredrik: avgjør om tekstoppsummeringen ved «Brudd nå» skal ha grensen per uke når den endres i grafen (292 svar, ingen i 2026 uke 42, `deferred-work.md`).
 - Fredrik: avgjør om tekstene skal si noe når trendlinja er på eller over grensen før a + 1 (91 grønne svar der den er det i analyseuka, ingen i 2026 uke 42), sammen med kryssingsmarkøren i Story 2.8 (`deferred-work.md`).
