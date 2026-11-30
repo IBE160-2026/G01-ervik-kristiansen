@@ -36,7 +36,7 @@ Kari er driftsleder på et anlegg på Hitra og har ingen datafaglig bakgrunn. Hu
   - «Prognose regnet fra uke X, ÅÅÅÅ» står i statusboksen for alle statuser. Ved bytte av uke endres denne teksten, status, graf og tabell samtidig.
 - **Detaljside:**
   - Statusteksten er tegn for tegn lik briefen, med symbolet først.
-  - Under statusteksten står nøyaktig én forklarende setning etter malene i EXPERIENCE.md. Retningsordet («har steget», «har falt» eller «har ligget stabilt») følger fortegnet på trendlinja. Grensen i setningen er grensen i den estimerte uka. Det står «1 uke» i entall, og året tas med når uka ligger i et annet år enn analyseuka.
+  - Under statusteksten står nøyaktig én forklarende setning etter malene i EXPERIENCE.md. Retningsordet («har steget», «har falt» eller «har ligget stabilt») følger fortegnet på trendlinja. Grensen i setningen er grensen i den estimerte uka. Når trenden faller eller er flat, sier teksten hvorfor grensen likevel nås. Det står «1 uke» i entall, og året tas med når uka ligger i et annet år enn analyseuka.
   - Statusboksen kan forstås alene som skjermbilde. Den viser navn, lokalitetsnummer, kommune, fylke, analyseuke og status.
   - Estimert ISO-uke og antall uker dit, regnet fra analyseuka, vises bare ved varsel og følg med.
   - Grafen viser målte tall i vinduet, trenden til analyseuke + 6 og grensen per uke som trapp.
@@ -46,7 +46,7 @@ Kari er driftsleder på et anlegg på Hitra og har ingen datafaglig bakgrunn. Hu
   - Teksten vises for alle statuser, også grå.
   - X og Y leses fra `backtest.json` som hele prosent og står aldri i koden.
   - M1-C-varianten brukes når `antall_varsler_med_brudd` × 5 < `antall_varsler`, regnet eksakt med antallene og ikke med den avrundede andelen. Det gjelder dagens fil, som gir 16 % og 13 %.
-  - Ordlyden er «varslet Marin rødt … Av alle røde varsler …». Eksempelet «ga Marin varsel» er utdatert.
+  - Ordlyden er «varslet Marin rødt … Av alle røde varsler …».
   - Mangler fila, er den ugyldig eller avviker parameterne fra kjernens konstanter, er teksten bare «Prognosen er en enkel trendberegning, ikke en garanti.». Appen krasjer ikke, og en advarsel skrives til stderr.
 - **Generelt:**
   - Grensesnittet er på norsk bokmål, med desimalkomma og uker skrevet «uke 42, 2026».
@@ -140,10 +140,8 @@ Kari er driftsleder på et anlegg på Hitra og har ingen datafaglig bakgrunn. Hu
 
 - Epic 1 er ferdig og leverer `vurder`, ISO-kalenderen, `grense`, `omrade_fra_fylke`, `format_lus`/`format_uke`, `datasett.json` og `backtest.json`.
 - Story 2.1 (kontrakten) kommer først. Deretter kan backend (2.5, så 2.6) og frontend (2.2, så 2.3) bygges parallelt. 2.4 og 2.5 er uavhengige av hverandre. 2.3 trenger bygget fra 2.2.
-- 2.5 lar `forklaring`, `tekstoppsummering` og `usikkerhetstekst` stå som tomme strenger, og 2.6 fyller dem.
+- 2.5 og 2.6 er ferdige: svaret har status, tabell, graf og alle tekstene. 2.6b endrer tre av tekstene etter beslutninger 2026-11-30.
 - 2.7 tegner detaljsiden fra `Detaljsvar`. 2.8 (grafen mellom statusboksen og tabellen), 2.9 (ukevelgeren) og 2.10 (husket anlegg) bygger på 2.7. 2.11 (sjekklisten, lokalt og på Vercel) kommer sist.
 - Epic 3 gjenbruker detaljsiden og `bygg_detaljsvar` for opplastede data (`kilde = opplastet`, `/anlegg/?opplastet=1`). Modeller, ruter og lenke for opplasting lages ikke i denne epicen.
-- Disse åpne punktene fra Epic 1 står i `_bmad-output/implementation-artifacts/deferred-work.md`:
-  - Story 2.1 må sørge for at lusetall sendes som JSON-tall.
-  - `Vurdering` mangler antall tellinger i vinduet. Forklaringen ved «for lite data» trenger dette tallet, så Story 2.6 må skaffe det.
+- Fra Epic 1 gjelder dette fortsatt (`_bmad-output/implementation-artifacts/deferred-work.md`):
   - `uv run pytest` blokkeres av Windows Programkontroll på Fredriks maskin. Bruk `uv run python -m pytest` i stedet.

@@ -3,7 +3,7 @@
 Malene står i EXPERIENCE.md (Voice and Tone), og frontend viser tekstene uendret:
 
 - `forklaring` er teksten under statusen. Den sier hva statusen betyr, eller hvorfor det ikke
-  finnes noen prognose. Hver årsak har nøyaktig én mal.
+  finnes noen prognose. Varsel og følg med har egne setninger når trenden ikke stiger.
 - `tekstoppsummering` står under grafen og sier det samme som grafen. Den lages av tabellen
   og grafen i svaret (`marin.kjerne.detalj`), så tallene aldri er andre enn de som vises.
 - `usikkerhetstekst` sier hvor sikker prognosen er, med tall fra backtesten.
@@ -20,7 +20,7 @@ from typing import Final
 from marin.kjerne.detalj import Graf, Tabellrad, tabell
 from marin.kjerne.formatering import format_grense, format_lus, format_uke, format_uke_i_tekst
 from marin.kjerne.konstanter import FORSTE_UKE, HORISONT, MINSTE_TELLINGER, SISTE_UKE, VINDU
-from marin.kjerne.lusegrense import grense
+from marin.kjerne.lusegrense import er_brudd, grense
 from marin.kjerne.modeller import Serie, Uke
 from marin.kjerne.omrade import Omrade
 from marin.kjerne.status import Arsak, Vurdering
@@ -48,7 +48,8 @@ def forklaring(serie: Serie, omrade: Omrade | str, analyseuke: Uke, vurdering: V
 
     `vurdering` skal være `vurder` av den samme serien, det samme området og den samme
     analyseuka. Ved varsel og følg med er grensen i teksten grensen i den estimerte uka, og
-    ved brudd nå er den grensen i analyseuka.
+    ved brudd nå er den grensen i analyseuka. Når trenden faller eller er flat, sier teksten
+    hvorfor den likevel når grensen: linja er alt over den, eller grensen settes ned.
     """
     _sjekk("serie", serie, Serie)
     _sjekk("omrade", omrade, str)
@@ -57,15 +58,7 @@ def forklaring(serie: Serie, omrade: Omrade | str, analyseuke: Uke, vurdering: V
 
     match vurdering.arsak:
         case Arsak.VARSEL | Arsak.FOLG_MED:
-            estimert = vurdering.estimert_uke.uke
-            passerer = (
-                "passerer anlegget" if vurdering.arsak is Arsak.VARSEL else "kan anlegget passere"
-            )
-            return (
-                f"Lusetallene {_retning(vurdering.trend)} de siste ukene. Fortsetter trenden, {passerer} "
-                f"grensen på {format_grense(grense(omrade, estimert))} i "
-                f"{format_uke_i_tekst(estimert, analyseuke)}."
-            )
+            return _ventet_kryssing(omrade, analyseuke, vurdering)
         case Arsak.INGEN_KRYSSING:
             return (
                 "Fortsetter trenden fra de siste ukene, holder anlegget seg under grensen "
@@ -108,7 +101,9 @@ def tekstoppsummering(
 
     `rader` og `graf` skal være `tabell` og `graf` av `vurdering`, med den samme analyseuka.
     De målte ukene er ukene i tabellen, grensen gjelder ukene i grafen, og trenden er
-    ukene etter analyseuka, også når siste telling er fra uka før.
+    ukene etter analyseuka, også når siste telling er fra uka før. Ved brudd nå er
+    grensen per uke med bare når den endres i grafen. Uten kryssing sier teksten hvilken uke
+    linja kom under grensen når den har vært på eller over den.
     """
     _sjekk("graf", graf, Graf)
     _sjekk("analyseuke", analyseuke, Uke)
@@ -120,8 +115,10 @@ def tekstoppsummering(
     if siste is not None and arsak is not Arsak.FOR_LITE_DATA:
         setning = f"Siste telling {format_lus(siste.verdi)} i {format_uke_i_tekst(siste.uke, analyseuke)}"
         if arsak is Arsak.BRUDD_NA:
-            [grense_na] = [punkt.grense for punkt in graf.punkter if punkt.uke == analyseuke]
-            setning += f", som er på eller over grensen på {format_grense(grense_na)}"
+            grenser = {punkt.uke: punkt.grense for punkt in graf.punkter}
+            setning += f", som er på eller over grensen på {format_grense(grenser[analyseuke])}"
+            if grenser[siste.uke] != grenser[analyseuke]:
+                setning += f" i {format_uke_i_tekst(analyseuke, analyseuke)}"
         setninger.append(f"{setning}.")
     if arsak is Arsak.INGEN_NY_TELLING:
         setninger.append(f"Ingen telling i {_fra_uke_til_analyseuka(pluss(siste.uke, 1), analyseuke)}.")
@@ -129,7 +126,8 @@ def tekstoppsummering(
         setninger.append(_trend(graf, analyseuke))
     if arsak is Arsak.UKJENT_OMRADE:
         setninger.append("Grensen er ukjent fordi anlegget mangler fylke, så grafen viser ingen grenselinje.")
-    elif arsak is not Arsak.BRUDD_NA:
+    elif arsak is not Arsak.BRUDD_NA or len({punkt.grense for punkt in graf.punkter}) > 1:
+        # Ved brudd nå står grensen i analyseuka alt i teksten, så den er med bare når den endres.
         setninger.append(_grense(graf, analyseuke))
     setninger.append(_slutt(graf, analyseuke, vurdering))
     return " ".join(setninger)
@@ -155,6 +153,30 @@ def usikkerhetstekst(resultat: Backtestresultat | None) -> str:
         f"{treffandel} % av bruddene. Av alle røde varsler ble {presisjon} % fulgt av brudd innen 4 uker."
     )
     return " ".join(setninger)
+
+
+def _ventet_kryssing(omrade: Omrade | str, analyseuke: Uke, vurdering: Vurdering) -> str:
+    estimert = vurdering.estimert_uke.uke
+    uketekst = format_uke_i_tekst(estimert, analyseuke)
+    grensen = grense(omrade, estimert)
+    passerer = "passerer anlegget" if vurdering.arsak is Arsak.VARSEL else "kan anlegget passere"
+    utvikling = f"Lusetallene {_retning(vurdering.trend)} de siste ukene"
+    if vurdering.trend.stigning > 0:
+        return (
+            f"{utvikling}. Fortsetter trenden, {passerer} grensen på {format_grense(grensen)} i {uketekst}."
+        )
+    # En trend som ikke stiger, når grensen bare fordi den settes ned, eller fordi linja er på eller
+    # over den alt i analyseuka. Det første gjelder når linja i den estimerte uka er under grensen
+    # som gjelder i analyseuka.
+    if not er_brudd(vurdering.trend.estimat(estimert), grense(omrade, analyseuke)):
+        return (
+            f"{utvikling}, men grensen settes ned til {format_grense(grensen)} i {uketekst}. "
+            f"Fortsetter trenden, {passerer} grensen da."
+        )
+    return (
+        f"{utvikling}, men trenden ligger fortsatt på eller over grensen på {format_grense(grensen)} "
+        f"i {uketekst}."
+    )
 
 
 def _retning(trend: Trend) -> str:
@@ -218,7 +240,13 @@ def _slutt(graf: Graf, analyseuke: Uke, vurdering: Vurdering) -> str:
         return f"Trenden når grensen i {format_uke_i_tekst(vurdering.estimert_uke.uke, analyseuke)}."
     if vurdering.arsak is Arsak.INGEN_KRYSSING:
         # Grafen slutter i analyseuka + 6.
-        return f"Trenden når ikke grensen innen {format_uke_i_tekst(graf.punkter[-1].uke, analyseuke)}."
+        siste_uke = format_uke_i_tekst(graf.punkter[-1].uke, analyseuke)
+        # R2 teller fra uka etter analyseuka, men linja i grafen begynner tidligere.
+        over = [punkt.uke for punkt in graf.punkter if er_brudd(punkt.trend, punkt.grense)]
+        if over:
+            fra = format_uke_i_tekst(pluss(over[-1], 1), analyseuke)
+            return f"Trenden er under grensen fra {fra} til {siste_uke}."
+        return f"Trenden når ikke grensen innen {siste_uke}."
     if vurdering.arsak is Arsak.FOR_LITE_DATA:
         return "Ingen trendlinje: for få tellinger."
     return "Ingen trendlinje."

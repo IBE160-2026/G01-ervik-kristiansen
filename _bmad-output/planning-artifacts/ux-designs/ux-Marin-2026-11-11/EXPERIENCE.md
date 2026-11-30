@@ -56,15 +56,20 @@ Tonen er **forklarende**, ikke bare kort og saklig. Brukeren har god kjennskap t
 
 | Status | Overskrift (R4, uendret) + uke | Forklarende setning (maler, unntatt der kilde er oppgitt) |
 |---|---|---|
-| Rød – varsel | «✕ Varsel: grensen nås om X uker» + « (uke Y)» | «Lusetallene har steget de siste ukene. Fortsetter trenden, passerer anlegget grensen på 0,5 i uke 44.» (eksempel fra memlog) |
+| Rød – varsel | «✕ Varsel: grensen nås om X uker» + « (uke Y)» | «Lusetallene har steget de siste ukene. Fortsetter trenden, passerer anlegget grensen på 0,5 i uke 44.» (eksempel fra memlog) Fallende eller flat trend har egne setninger, se under tabellen. |
 | Rød – brudd nå | «✕ Brudd nå» | «Siste telling (uke 42) var 0,61. Det er på eller over grensen på 0,5 som gjelder denne uka.» |
-| Gul | «! Følg med: grensen kan nås om X uker» + « (uke Y)» | «Lusetallene har steget de siste ukene. Fortsetter trenden, kan anlegget passere grensen på 0,5 i uke 46.» |
+| Gul | «! Følg med: grensen kan nås om X uker» + « (uke Y)» | «Lusetallene har steget de siste ukene. Fortsetter trenden, kan anlegget passere grensen på 0,5 i uke 46.» Fallende eller flat trend har en egen setning, se under tabellen. |
 | Grønn | «✓ Ingen kryssing ventet innen 6 uker» | «Fortsetter trenden fra de siste ukene, holder anlegget seg under grensen de neste 6 ukene.» |
 | Grå – for lite data | «– For lite data» | «Bare 2 av de siste 5 ukene har telling. Marin trenger minst 3 tellinger for å lage en prognose.» Uten telling: «Ingen av de siste 5 ukene har telling. Marin trenger minst 3 tellinger for å lage en prognose.» (avgjort 2026-11-30) |
 | Grå – ingen ny telling | «– Ingen ny telling siden uke X» | «Siste telling er fra uke 40, mer enn én uke før analyseuka. Da lager Marin ingen prognose. Grafen og tabellen viser målte tall og grensen.» (fra retning A-skissen) Har ingen av de 5 ukene i tabellen telling, er siste setning «Ingen av de 5 ukene før analyseuka har telling, så grafen viser bare grensen.» (avgjort 2026-11-30) |
 | Grå – ukjent område | «? Ukjent område: grensen kan ikke bestemmes» | «Anlegget mangler fylke i datagrunnlaget. Da vet ikke Marin hvilken lusegrense som gjelder, og lager ingen prognose.» |
 
 Entall: «grensen nås om 1 uke» (T12). Retningsordet i første del av setningen («har steget», «har falt», «har ligget stabilt») følger fortegnet på trendlinja. Grensen i setningen er grensen som gjelder i uke Y (0,2 i vårperioden). Ved brudd nå er den grensen i analyseuka.
+
+Når trenden faller eller er flat, har rød varsel og gul egne setninger som sier hvorfor grensen likevel nås (avgjort 2026-11-30). Retningsordet er «har falt» eller «har ligget stabilt»:
+
+- Trenden i uke Y er på eller over grensen som gjelder i analyseuka, så linja er alt over: «Lusetallene har falt de siste ukene, men trenden ligger fortsatt på eller over grensen på 0,5 i uke 36.» Uke Y er da alltid uka etter analyseuka, så dette gjelder bare rød varsel.
+- Trenden i uke Y er under grensen som gjelder i analyseuka, så grensen nås fordi den settes ned i uke Y: «Lusetallene har falt de siste ukene, men grensen settes ned til 0,2 i uke 16. Fortsetter trenden, passerer anlegget grensen da.» Ved gul: «… Fortsetter trenden, kan anlegget passere grensen da.»
 
 **Tekstoppsummering under grafen**
 
@@ -73,13 +78,13 @@ Synlig figurtekst under grafen (se *Accessibility Floor*). Tall med desimalkomma
 | Tilstand | Mal (eksempel) |
 |---|---|
 | Rød varsel / gul (prognose med kryssing) | «Målte lusetall uke 10–14, 2026: 0,08, 0,10, ikke telt, 0,14 og 0,16. Siste telling 0,16 i uke 14. Trenden gir 0,18 i uke 15, 0,20 i uke 16, 0,22 i uke 17, 0,24 i uke 18, 0,26 i uke 19 og 0,28 i uke 20. Grensen er 0,5 til og med uke 15 og 0,2 fra uke 16. Trenden når grensen i uke 16.» |
-| Grønn (prognose uten kryssing) | «Målte lusetall uke 38–42, 2026: … Siste telling 0,12 i uke 42. Trenden gir 0,13 i uke 43, … og 0,18 i uke 48. Grensen er 0,5 i alle ukene. Trenden når ikke grensen innen uke 48.» |
-| Rød – brudd nå | «Målte lusetall uke 38–42, 2026: … Siste telling 0,61 i uke 42, som er på eller over grensen på 0,5. Ingen trendlinje.» |
+| Grønn (prognose uten kryssing) | «Målte lusetall uke 38–42, 2026: … Siste telling 0,12 i uke 42. Trenden gir 0,13 i uke 43, … og 0,18 i uke 48. Grensen er 0,5 i alle ukene. Trenden når ikke grensen innen uke 48.» Har trendlinja i grafen vært på eller over grensen i analyseuka eller en tidligere uke, er siste setning «Trenden er under grensen fra uke 41 til uke 48.», fra uka etter den siste uka linja er på eller over grensen (avgjort 2026-11-30) |
+| Rød – brudd nå | «Målte lusetall uke 38–42, 2026: … Siste telling 0,61 i uke 42, som er på eller over grensen på 0,5. Ingen trendlinje.» Endres grensen i grafens uker, står den før siste setning: «… Siste telling 0,90 i uke 10, som er på eller over grensen på 0,5. Grensen er 0,5 til og med uke 15 og 0,2 fra uke 16. Ingen trendlinje.» Er grensen i uka til siste telling en annen enn i analyseuka, står uka grensen gjelder: «Siste telling 0,35 i uke 15, som er på eller over grensen på 0,2 i uke 16.» (avgjort 2026-11-30) |
 | Grå – for lite data | «Målte lusetall uke 37–41, 2026: ikke telt, 0,21, ikke telt, ikke telt og 0,25. Grensen er 0,5 i alle ukene. Ingen trendlinje: for få tellinger.» |
 | Grå – ingen ny telling | «Målte lusetall uke 37–41, 2026: … Siste telling 0,30 i uke 40. Ingen telling i uke 41–42. Grensen er 0,5 i alle ukene. Ingen trendlinje.» |
 | Grå – ukjent område | «Målte lusetall uke 38–42, 2026: … Siste telling 0,30 i uke 42. Grensen er ukjent fordi anlegget mangler fylke, så grafen viser ingen grenselinje. Ingen trendlinje.» |
 
-Regelen for grensen: den gjelder ukene i grafen. Én grense skrives «Grensen er 0,5 i alle ukene»; når den endres, skrives hvert trinn med første og siste uke, men det første trinnet har ingen første uke og det siste har ingen siste uke («0,5 til og med uke 15, 0,2 fra uke 16 til og med uke 21 og 0,5 fra uke 22»).
+Regelen for grensen: den gjelder ukene i grafen. Ved brudd nå er den med bare når den endres. Én grense skrives «Grensen er 0,5 i alle ukene»; når den endres, skrives hvert trinn med første og siste uke, men det første trinnet har ingen første uke og det siste har ingen siste uke («0,5 til og med uke 15, 0,2 fra uke 16 til og med uke 21 og 0,5 fra uke 22»).
 
 Regler for ukene og tellingene (avgjort 2026-11-30):
 

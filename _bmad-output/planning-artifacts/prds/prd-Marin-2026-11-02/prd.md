@@ -173,7 +173,7 @@ FR10–FR14 er beregninger. De testes automatisk med T1–T12 (NFR2) og trenger 
 | ID | Krav | Sporing |
 |---|---|---|
 | FR15 | Detaljsiden viser status med farge, symbol og tekst etter R4. | J1, SK3, SK4 |
-| FR15a | Under R4-teksten i statusboksen står én forklarende setning etter malene i `EXPERIENCE.md` (Voice and Tone). R4-teksten endres ikke. Retningsordet («har steget», «har falt», «har ligget stabilt») følger fortegnet på trendlinja, og grensen i setningen er grensen som gjelder i den estimerte uka. | J1, UX-3 |
+| FR15a | Under R4-teksten i statusboksen står én forklarende setning etter malene i `EXPERIENCE.md` (Voice and Tone). R4-teksten endres ikke. Retningsordet («har steget», «har falt», «har ligget stabilt») følger fortegnet på trendlinja, og grensen i setningen er grensen som gjelder i den estimerte uka. Når trenden faller eller er flat, sier teksten hvorfor grensen likevel nås: trenden er alt på eller over den, eller grensen settes ned (avgjort 2026-11-30). | J1, UX-3 |
 | FR15b | Statusboksen kan forstås alene i et skjermbilde. I tillegg til status og teksten fra FR9 inneholder den anleggsnavn, lokalitetsnummer, kommune og fylke. | J1, SK3, UX-6 |
 | FR16 | Detaljsiden viser en graf med målte lusetall i vinduet, trendlinja forlenget til uke a + 6 og grensen per uke (som trapp når vårgrensen slår inn). | J1, SK3, R3 |
 | FR17 | Detaljsiden viser en tabell med de 5 ukene i vinduet (uke og lusetall, eller «ikke telt»). | J1, SK3 |
