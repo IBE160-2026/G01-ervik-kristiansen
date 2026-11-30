@@ -24,9 +24,12 @@ Fredrik ba om spørsmålene som gjensto etter Story 2.6, svarte på dem, og ba m
   - `marin.api.openapi` og `npm run typer` på nytt gir likt innhold.
   - 18 mutanter i en kopi av backend ble alle fanget.
   - Etter den fulle kjøringen ble bare en kommentar i `tekster.py` og specen endret. De berørte testene (250) ble kjørt på nytt og besto.
-- **Commit:** `7a162c4`, ikke pushet. Specen står som `done`.
+- **Commit:** `7a162c4`, pushet da PR-en ble laget. Specen står som `done`.
 - **Rettet i loggen for 2.6:** den sa at setningen om 2026 uke 42 også var upresis i `deferred-work.md`. Der gjelder den fallende trend og er riktig.
 - **Løst i `issues.md`:** bygg de besluttede tekstene.
+- **PR:** Fredrik ba meg pushe grenen og lage PR-en: [PR #16](https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/16).
+  - Sjekken «Vercel» består. `vercel inspect` hang første gang og virket på andre forsøk.
+  - På forhåndsvisningen ga `vercel curl` de besluttede tekstene for 10181 (2025 uke 35), 10054 (2026 uke 15), 10110 (2026 uke 10), 10147 (2025 uke 10), 10213 (2026 uke 16) og 10050 (2026 uke 42). 12022 (2026 uke 42) er uendret, og forsiden svarer 200.
 
 ### Åpne punkter
 Ingen nye. Fanetitlene (2.7) og kryssingsmarkøren (2.8) står i `issues.md` fra 2.6.
