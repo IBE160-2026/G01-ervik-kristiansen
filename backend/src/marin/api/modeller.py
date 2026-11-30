@@ -2,9 +2,11 @@
 
 Modellene er fasiten for kontrakten med frontend. backend/openapi.json lages fra dem, og
 frontend-typene genereres fra den fila. Modellene speiler kjernens typer: `Uke`,
-`AnleggInfo` og `EstimertUke` har de samme feltene som i kjernen og kan lages direkte fra
-et kjerneobjekt med `model_validate`. `farge` og `arsak` har kjernens typer `Farge` og
-`Arsak`, så kodene finnes bare ett sted (AD-7).
+`AnleggInfo`, `EstimertUke`, `Tabellrad`, `Grafpunkt`, `Kryssing` og `Graf` har de samme
+feltene som i kjernen og kan lages direkte fra et kjerneobjekt med `model_validate`. I
+svarene lages `AnleggInfo` likevel med `til_anlegginfo` i `marin.api.detaljsvar`, så kommunen
+får vanlig skrivemåte. `farge` og `arsak` har kjernens typer `Farge` og `Arsak`, så kodene
+finnes bare ett sted (AD-7).
 
 Lusetall er Decimal i Python og JSON-tall i svaret, aldri tekst (AD-6). Pydantic v2 gjør
 Decimal om til tekst i JSON som standard, så `Lusetall` overstyrer det, men bare for
@@ -81,7 +83,11 @@ class Tabellrad(_Modell):
 
 
 class Grafpunkt(_Modell):
-    """Én uke i grafen: målt verdi, trend og grense. null betyr at verdien ikke finnes for uka."""
+    """Én uke i grafen: målt verdi, trend og grense. null betyr at verdien ikke finnes for uka.
+
+    Til og med analyseuka betyr `malt` null at uka ikke er telt. I ukene etter analyseuka er
+    `malt` alltid null, fordi de ligger fram i tid.
+    """
 
     uke: Uke
     malt: Lusetall | None
@@ -90,14 +96,23 @@ class Grafpunkt(_Modell):
 
 
 class Kryssing(_Modell):
-    """Uka der trenden når grensen, med etiketten i grafen, for eksempel «✕ Varsel uke 44»."""
+    """Kryssingsuka, med etiketten i grafen, for eksempel «✕ Varsel uke 44».
+
+    `uke` er den første uka fra a + 1 til a + 6 (a er analyseuka) der trenden når grensen,
+    altså den samme som i `estimert_uke`. Trenden kan være på eller over grensen også i
+    tidligere uker i grafen.
+    """
 
     uke: Uke
     tekst: str
 
 
 class Graf(_Modell):
-    """Alt grafen tegner. `kryssing` er null når trenden ikke når grensen."""
+    """Alt grafen tegner. `kryssing` er null når det ikke finnes noen `estimert_uke`.
+
+    Det gjelder når trenden ikke når grensen i uke a + 1 til a + 6 (a er analyseuka), og når
+    det ikke er prognose.
+    """
 
     punkter: list[Grafpunkt]
     kryssing: Kryssing | None
@@ -126,3 +141,9 @@ class Anleggsvar(_Modell):
     anlegg: AnleggInfo
     analyseuker: list[Uke]
     standard_analyseuke: Uke
+
+
+class Feilsvar(_Modell):
+    """Svaret ved 404: FastAPIs `{detail}` med en melding, for eksempel «Fant ikke anlegget.»."""
+
+    detail: str

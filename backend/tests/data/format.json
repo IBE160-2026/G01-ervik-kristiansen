@@ -1,5 +1,5 @@
 {
-  "beskrivelse": "Felles testvektorer for formatering i kjernen (format_lus, format_grense, format_uke) og i frontend (formatLus, formatGrense, formatUke), AD-6. Lusetallene har høyst 2 desimaler, slik API-et sender dem som JSON-tall.",
+  "beskrivelse": "Felles testvektorer for formatering i kjernen (format_lus, format_grense, format_uke) og i frontend (formatLus, formatUke), AD-6. Lusetallene har høyst 2 desimaler, slik API-et sender dem som JSON-tall.",
   "lus": [
     {"verdi": 0.06, "tekst": "0,06"},
     {"verdi": 0.5, "tekst": "0,50"},

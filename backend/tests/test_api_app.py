@@ -46,15 +46,6 @@ def klient(oppstart):
 # Rutene
 
 
-@pytest.mark.parametrize(("sti", "story"), [(ANLEGG, "Story 2.5"), (PROGNOSE, "Story 2.5")])
-def test_rutene_svarer_501_til_de_bygges(klient, sti, story):
-    svar = klient.get(sti)
-    assert svar.status_code == 501
-    assert list(svar.json()) == ["detail"]
-    assert story in svar.json()["detail"]
-    assert "ikke bygget ennå" in svar.json()["detail"]
-
-
 @pytest.mark.parametrize(
     "sti",
     [
@@ -143,6 +134,25 @@ def test_skjemaet_har_de_tre_rutene_med_parametere_og_svarmodell():
     assert (sok["type"], sok["items"]) == ("array", {"$ref": "#/components/schemas/AnleggInfo"})
     assert svarmodell("/api/anlegg/{lokalitetsnr}") == {"$ref": "#/components/schemas/Anleggsvar"}
     assert svarmodell("/api/anlegg/{lokalitetsnr}/prognose") == {"$ref": "#/components/schemas/Detaljsvar"}
+
+
+@pytest.mark.parametrize("sti", ["/api/anlegg/{lokalitetsnr}", "/api/anlegg/{lokalitetsnr}/prognose"])
+def test_skjemaet_har_404_for_et_ukjent_anlegg(sti):
+    skjema = app.openapi()
+    svar = skjema["paths"][sti]["get"]["responses"]
+    assert set(svar) == {"200", "404", "422"}
+    assert svar["404"] == {
+        "description": "Fant ikke anlegget.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Feilsvar"}}},
+    }
+    # 422 har fortsatt bare FastAPIs egen form.
+    assert svar["422"]["content"]["application/json"]["schema"] == {"$ref": "#/components/schemas/HTTPValidationError"}
+    feilsvar = skjema["components"]["schemas"]["Feilsvar"]
+    assert (feilsvar["properties"]["detail"]["type"], feilsvar["required"]) == ("string", ["detail"])
+
+
+def test_soket_har_ikke_404_i_skjemaet():
+    assert set(app.openapi()["paths"]["/api/anlegg"]["get"]["responses"]) == {"200", "422"}
 
 
 def test_lusetall_er_number_i_skjemaet_til_appen():

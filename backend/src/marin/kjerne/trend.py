@@ -11,7 +11,7 @@ Fire byggeklosser som Story 1.5 (status), backtesten og detaljsiden bruker:
 Regresjonen regnes eksakt med brøker (Fraction), aldri med flyttall eller Decimal-divisjon.
 Bare estimatet blir Decimal, avrundet til 2 desimaler med halvdeler opp (AD-6). Den som
 kaller, trenger aldri å kutte serien: funksjonene ser selv bort fra tellinger etter a
-(FR8). Status kommer i Story 1.5.
+(FR8). Statusen lages i `marin.kjerne.status`.
 """
 
 from collections.abc import Iterable

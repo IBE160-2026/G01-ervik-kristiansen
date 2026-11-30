@@ -138,8 +138,19 @@ export interface components {
          */
         Farge: "rod" | "gul" | "gronn" | "gra";
         /**
+         * Feilsvar
+         * @description Svaret ved 404: FastAPIs `{detail}` med en melding, for eksempel «Fant ikke anlegget.».
+         */
+        Feilsvar: {
+            /** Detail */
+            detail: string;
+        };
+        /**
          * Graf
-         * @description Alt grafen tegner. `kryssing` er null når trenden ikke når grensen.
+         * @description Alt grafen tegner. `kryssing` er null når det ikke finnes noen `estimert_uke`.
+         *
+         *     Det gjelder når trenden ikke når grensen i uke a + 1 til a + 6 (a er analyseuka), og når
+         *     det ikke er prognose.
          */
         Graf: {
             /** Punkter */
@@ -149,6 +160,9 @@ export interface components {
         /**
          * Grafpunkt
          * @description Én uke i grafen: målt verdi, trend og grense. null betyr at verdien ikke finnes for uka.
+         *
+         *     Til og med analyseuka betyr `malt` null at uka ikke er telt. I ukene etter analyseuka er
+         *     `malt` alltid null, fordi de ligger fram i tid.
          */
         Grafpunkt: {
             uke: components["schemas"]["Uke"];
@@ -166,7 +180,11 @@ export interface components {
         };
         /**
          * Kryssing
-         * @description Uka der trenden når grensen, med etiketten i grafen, for eksempel «✕ Varsel uke 44».
+         * @description Kryssingsuka, med etiketten i grafen, for eksempel «✕ Varsel uke 44».
+         *
+         *     `uke` er den første uka fra a + 1 til a + 6 (a er analyseuka) der trenden når grensen,
+         *     altså den samme som i `estimert_uke`. Trenden kan være på eller over grensen også i
+         *     tidligere uker i grafen.
          */
         Kryssing: {
             uke: components["schemas"]["Uke"];
@@ -287,6 +305,15 @@ export interface operations {
                     "application/json": components["schemas"]["Anleggsvar"];
                 };
             };
+            /** @description Fant ikke anlegget. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feilsvar"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -319,6 +346,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Detaljsvar"];
+                };
+            };
+            /** @description Fant ikke anlegget. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feilsvar"];
                 };
             };
             /** @description Validation Error */

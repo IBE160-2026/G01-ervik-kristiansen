@@ -1,0 +1,13 @@
+{"siste_uke": {"ar": 2026, "uke": 42}, "kilder": {}, "anlegg": [
+{"lokalitetsnr": 5, "navn": "T5", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2026,30,0.06],[2026,31,0.12],[2026,32,0.18],[2026,33,0.24],[2026,34,0.30]]},
+{"lokalitetsnr": 6, "navn": "T6", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2026,10,0.10],[2026,11,0.12],[2026,12,0.14],[2026,13,0.16],[2026,14,0.18]]},
+{"lokalitetsnr": 7, "navn": "T7 (uten fylke)", "kommune": null, "fylke": null, "tellinger": [[2026,30,0.06],[2026,31,0.12],[2026,32,0.18],[2026,33,0.24],[2026,34,0.30]]},
+{"lokalitetsnr": 8, "navn": "T8", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2026,36,0.20],[2026,38,0.28],[2026,40,0.36]]},
+{"lokalitetsnr": 9, "navn": "T9", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2026,38,0.20],[2026,40,0.30]]},
+{"lokalitetsnr": 10, "navn": "T10", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2026,36,0.20],[2026,37,null],[2026,38,0.28],[2026,39,null],[2026,40,0.36],[2026,41,null],[2026,42,null]]},
+{"lokalitetsnr": 11, "navn": "T11", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2026,29,0.30],[2026,30,0.60]]},
+{"lokalitetsnr": 12, "navn": "T12", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2025,50,0.30],[2025,51,0.34],[2025,52,0.38],[2026,1,0.42],[2026,2,0.46]]},
+{"lokalitetsnr": 13, "navn": "T5 + 0,90 i uke 36", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2026,30,0.06],[2026,31,0.12],[2026,32,0.18],[2026,33,0.24],[2026,34,0.30],[2026,36,0.90]]},
+{"lokalitetsnr": 14, "navn": "Grønt med fallende trend", "kommune": "HITRA", "fylke": "Trøndelag", "tellinger": [[2026,36,0.40],[2026,37,0.30],[2026,38,0.20],[2026,39,0.10],[2026,40,0.00]]},
+{"lokalitetsnr": 15, "navn": "T6 i nord", "kommune": "BODØ", "fylke": "Nordland", "tellinger": [[2026,10,0.10],[2026,11,0.12],[2026,12,0.14],[2026,13,0.16],[2026,14,0.18]]}
+]}

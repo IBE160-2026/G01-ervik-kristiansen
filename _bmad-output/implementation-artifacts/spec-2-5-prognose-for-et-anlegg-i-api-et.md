@@ -2,8 +2,9 @@
 title: 'Story 2.5: Prognose for et anlegg i API-et'
 type: 'feature'
 created: '2026-11-30'
-status: 'ready-for-dev'
+status: 'done'
 route: 'dispatch'
+baseline_commit: '3960dc099e0fe6a70d7240a663af500997d565b4'
 review_loop_iteration: 0
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-2-context.md'
@@ -88,15 +89,15 @@ Anleggene kommer fra testdatasettet. T10 har T8-tellingene. Alle er i sør, unnt
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `backend/src/marin/kjerne/detalj.py` -- frosne typer `Tabellrad`, `Grafpunkt`, `Kryssing` og `Graf` med samme felt som API-modellene (AD-3), og funksjonene `tabell(serie, analyseuke, vurdering)` og `graf(serie, omrade, analyseuke, vurdering)`. Story 2.6 bruker dem til tekstoppsummeringen.
-- [ ] `backend/src/marin/api/detaljsvar.py` -- `til_anlegginfo` (flyttet) og `bygg_detaljsvar`.
-- [ ] `backend/src/marin/api/modeller.py` og `app.py` -- 404-modellen, de to rutene og en oppdatert moduldocstring. Fjern `_ikke_bygget`.
-- [ ] `backend/openapi.json` og `frontend/src/api/schema.ts` -- lages på nytt med kommandoene i README.
-- [ ] `backend/tests/data/api_t5_t12.json` -- i formatet til `datasett.json`: T5–T12 (T8 uten rader for uke 37 og 39, T10 med `null`-rader), T5 + 0,90 i uke 36, og ett grønt anlegg.
-- [ ] `backend/tests/test_detalj.py` -- tabell og graf i kjernen: matriseradene, alle 7 årsakene, og at feltene er de samme som i API-modellene.
-- [ ] `backend/tests/test_api_prognose.py` -- matriseradene gjennom `TestClient` med testdatasettet, og at tellingene i fila er de samme som i `hjelp_serie.py`. Over hele det ekte datasettet for 2026 uke 42, 2025 uke 1 og 2026 uke 1: 5 sammenhengende tabellrader, sammenhengende grafuker fra tabellens første uke til a + 6, og ingen målt verdi etter `a`.
-- [ ] `backend/tests/test_api_app.py`, `test_api_sok.py` og `test_kjerne_importer.py` -- fjern 501-testen, rett importen, legg til `detalj.py`, og test at 404 står i skjemaet for begge rutene.
-- [ ] `backend/src/marin/kjerne/trend.py` (linje 14) og `backend/tests/data/format.json` (`beskrivelse` nevner `formatGrense`, som ikke finnes i frontend) -- rett de to utdaterte tekstene, som ventet på en story som endrer backend (`issues.md`).
+- [x] `backend/src/marin/kjerne/detalj.py` -- frosne typer `Tabellrad`, `Grafpunkt`, `Kryssing` og `Graf` med samme felt som API-modellene (AD-3), og funksjonene `tabell(serie, analyseuke, vurdering)` og `graf(serie, omrade, analyseuke, vurdering)`. Story 2.6 bruker dem til tekstoppsummeringen.
+- [x] `backend/src/marin/api/detaljsvar.py` -- `til_anlegginfo` (flyttet) og `bygg_detaljsvar`.
+- [x] `backend/src/marin/api/modeller.py` og `app.py` -- 404-modellen, de to rutene og en oppdatert moduldocstring. Fjern `_ikke_bygget`.
+- [x] `backend/openapi.json` og `frontend/src/api/schema.ts` -- lages på nytt med kommandoene i README.
+- [x] `backend/tests/data/api_t5_t12.json` -- i formatet til `datasett.json`: T5–T12 (T8 uten rader for uke 37 og 39, T10 med `null`-rader), T5 + 0,90 i uke 36, og ett grønt anlegg.
+- [x] `backend/tests/test_detalj.py` -- tabell og graf i kjernen: matriseradene, alle 7 årsakene, og at feltene er de samme som i API-modellene.
+- [x] `backend/tests/test_api_prognose.py` -- matriseradene gjennom `TestClient` med testdatasettet, og at tellingene i fila er de samme som i `hjelp_serie.py`. Over hele det ekte datasettet for 2026 uke 42, 2025 uke 1 og 2026 uke 1: 5 sammenhengende tabellrader, sammenhengende grafuker fra tabellens første uke til a + 6, og ingen målt verdi etter `a`.
+- [x] `backend/tests/test_api_app.py`, `test_api_sok.py` og `test_kjerne_importer.py` -- fjern 501-testen, rett importen, legg til `detalj.py`, og test at 404 står i skjemaet for begge rutene.
+- [x] `backend/src/marin/kjerne/trend.py` (linje 14) og `backend/tests/data/format.json` (`beskrivelse` nevner `formatGrense`, som ikke finnes i frontend) -- rett de to utdaterte tekstene, som ventet på en story som endrer backend (`issues.md`).
 
 **Acceptance Criteria:**
 - Gitt `uv run pytest`, når testene kjører, så består alle, også de 626 fra før (utenom 501-testen som fjernes).
@@ -105,9 +106,69 @@ Anleggene kommer fra testdatasettet. T10 har T8-tellingene. Alle er i sør, unnt
 
 ## Implementation Notes
 
+- **Kjernen:**
+  - `_siste_tabelluke` i `detalj.py` velger ukene for både tabellen og grafen. Grafen starter derfor alltid i tabellens første uke.
+  - `_malte_verdier` er det eneste stedet tellingene hentes, og tar bare med uker til og med analyseuka (FR8).
+  - `tabell` og `graf` sjekker typene, men ikke at `Vurdering` hører til samme serie, område og analyseuke. `bygg_detaljsvar` sender alltid den samme.
+- **API-et:**
+  - `finn_anlegg` er en avhengighet. FastAPI kjører avhengighetene før rutens egne parametere, så et ukjent nummer gir 404 også når `uke` mangler eller ikke er et tall. Et nummer som ikke er et tall, gir fortsatt 422.
+  - 422 for en uke utenfor lista har `input` som heltall, mens FastAPIs egne feil har teksten fra adressen. Feltene er de samme.
+  - 404-modellen heter `Feilsvar`. Den har ikke fått et navn i `frontend/src/api/typer.ts`, fordi specen ikke tillater andre endringer i frontend, og ingen bruker den.
+- **Testene:**
+  - T9, T11 og FLAT er flyttet fra `test_status.py` til `hjelp_serie.py`, og T10, T5_MED_UKE_36 og FALLENDE er lagt til der, så fasiten står ett sted. Assertene i `test_status.py` er uendret.
+  - Det grønne anlegget i testdatasettet (nr. 14) har fallende trend, så det dekker også raden «Fallende trend».
+  - Kontrollen over hele datasettet kaller `bygg_detaljsvar` direkte, fordi 1 092 kall per uke gjennom `TestClient` tok omtrent 62 s. Ruten sammenlignes med `bygg_detaljsvar` for 10560 og 3877.
+- **Kontroll i steg 3 (hovedøkten, 2026-11-30):**
+  - `uv run pytest`: 803 bestått på 130 s. Før endringen: 626 på 54 s. De nye testene tar omtrent 6 s. Resten er de tre gamle testene som leser xlsx-filene og kjører backtesten (104 s til sammen), på en tregere maskin i dag.
+  - `npm test`: 138 bestått. `npm run build`: lykkes.
+  - `marin.api.openapi` og `npm run typer` på nytt ga ingen ny diff.
+  - Uvicorn: `/api/anlegg/10560` og prognosen for 2026 uke 42 svarer 200 (18 ms), kommunen er «Tromsø», og de tre tekstfeltene er `""`. 10560 har ingen telling i vinduet, så JSON-tallene er sjekket på 45013. 2025 uke 53 gir 422, og ukjent nummer med uke 99 gir 404.
+  - Ingen endring i `datasett.json`, `backtest.json`, `status.py` eller i frontend utenom `schema.ts`.
+  - Hver matriserad har minst én test som kjørte og besto. «Estimert i neste år» testes bare i kjernen, som raden sier.
+
+- **Kontroll etter rettelsene fra review (hovedøkten, 2026-11-30):**
+  - Testdatasettet har fått anlegg 15, «T6 i nord» (Nordland). Det går ut over matrisens innledning («Alle er i sør, unntatt T7») og ble lagt til etter V1. Matrisen er ikke endret.
+  - T5 med analyseuke 35 er varsel (uke 38 om 3), ikke følg med. Testen av t = a − 1 har derfor et eget følg med-tilfelle.
+  - `uv run pytest`: 815 bestått på 73 s. `npm test`: 138 bestått. `npm run build`: lykkes. `marin.api.openapi` og `npm run typer` på nytt ga ingen ny diff.
+  - Fem av reviewernes mutanter (V1, én av to i V2, V3 og begge i V4), og to egne (verdier etter analyseuka, etikett uten år), ble prøvd i en kopi av backend. Testene fanget alle.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Første gjennomgang 2026-11-30 med Blind Hunter (B), Edge Case Hunter (E) og Verification Gap (V). Diffen var uten specen. E og V stoppet opp én gang og ble gjenopptatt.
+
+| # | Funn | Dom | Begrunnelse | Rute |
+|---|------|-----|-------------|------|
+| B1 | `kryssing` står ofte ikke der den tegnede trenden møter grensen | medium | Bekreftet: i 1 051 av 8 809 svar med kryssing (11 av 125 i 2026 uke 42) har et tidligere punkt trend ≥ grensen, i 870 av dem uke a. Eksempel: 12022 i 2026 uke 42 har trend 0,52 i uke 42 og etiketten «✕ Varsel uke 43». Årsaken er R2 (Story 1.4), som teller fra a + 1, og etiketten må ha samme uke som statusen. Hvordan markøren tegnes, hører til 2.8. | defer |
+| B2 | Docstringen «`kryssing` er null når trenden ikke når grensen» er feil, også i `openapi.json` | low | Bekreftet: 1 762 grønne svar har et punkt i vinduet med trend ≥ grensen. Rettes direkte i docstringene for `Graf` og `Kryssing`. | patch (gruppe D) |
+| B3 | Rutetestene skiller ikke nord fra sør | medium | Samme som V1. | patch (gruppe A) |
+| B4 | `bygg_detaljsvar` kan sende feil område til `graf` uten at en test feiler | medium | Samme som V2. | patch (gruppe B) |
+| B5 | Kontrollen over hele datasettet sjekker for lite (siste uke, siste telling, trend, grense, kryssing) | medium | Bekreftet. Den godtar feil vindu og manglende merke, se V3 og V4. | patch (gruppe C) |
+| B6 | `tabell` og `graf` sjekker ikke at `Vurdering` hører til serien, området og uka | low | Riktig, men `bygg_detaljsvar` er eneste som kaller, og sender den samme. Retting krever nye sjekker for en tilstand programmet ikke når. Docstringen sier hva som kreves. | avvist |
+| B7 | `loc` ved 422 er alltid `uke`, også når året er feil | low | Riktig, men det er paret (år, uke) som er ugyldig, frontend leser ikke `loc` (`ApiFeil.detail` er null for lister), og uka kommer alltid fra lista. Retting krever en ny gren. | avvist |
+| B8 | 422-regelen står ikke i kontrakten | low | Riktig, men frontend sender bare uker fra `analyseuker`. Retting krever beskrivelser av parametere eller en ny modell, mens specen vil ha én form for 422. | avvist |
+| B9 | `malt: null` betyr både «ikke telt» og «framtid», og det står ikke hvor stiplingen starter | low | Bekreftet i docstringen. Svaret har `analyseuke`, så 2.8 kan skille dem, men regelen må stå i `Grafpunkt`. Rettes direkte. | patch (gruppe E) |
+| B10 | Symbolet er bakt inn i `kryssing.tekst`, mens DESIGN.md gir symbolet statusfarge | low | Riktig, men formen er fra kontrakten (Story 2.1) og epics («✕ Varsel uke 44»). Gjelder 2.8. | defer |
+| B11 | Statusordene «Varsel» og «Følg med» står både i `status.py` og `detalj.py` | low | Riktig. R4-tekstene er låst, og begge testes tegn for tegn. Retting krever endring i `status.py`, som specen forbyr. | avvist |
+| B12 | `Uke(1, 1)` og `Uke(9999, 50)` krasjer `bygg_detaljsvar` | false | Innebygde uker er 2025–2026, og FR24 avviser år utenfor 2000 til inneværende år for opplastede data. Feilen er dessuten høylytt. | avvist |
+| B13 | Uker før datagrunnlaget sendes som «ikke telt» | low | Riktig, men epics og matrisen («Kort serie») krever det. Står i Design Notes og ble sagt fra før godkjenning. | avvist |
+| B14 | `ANALYSEUKER` kommer fra konstantene og ikke fra datasettet, og oppslagene er lineære | false | AD-14 krever `SISTE_UKE` fra kjernen, og `test_datasett_fil.py` sjekker at datasettet har samme uke. Prognosen svarte på 18 ms. | avvist |
+| B15 | Moduldocstringen i `modeller.py` nevner ikke de nye kjernetypene, og `typer.ts` sier «ett per skjema» | low | Docstringen er utdatert og rettes direkte. `typer.ts` kan ikke endres (Never), og setningen var unøyaktig fra før (`HTTPValidationError`). | patch (gruppe F) |
+| B16 | README: testene som må oppdateres når utdraget byttes, testtiden, sprint-status og `issues.md` | low | README-setningen mangler API-testene og rettes direkte. Testtiden var 54 s i morges, så «omtrent 55» er ikke vist å være feil. Sprint-status og `issues.md` følger arbeidsflyten. | patch (gruppe G) |
+| B17 | `trend.py` nevner fortsatt Story 1.5 to steder | false | De to setningene er sanne («som Story 1.5 (status) … bruker»). Bare linje 14 var utdatert. | avvist |
+| B18 | Testdataene er duplisert, og API-testene er ujevne | low | Epics krever testdatasettet, og en test holder det likt `hjelp_serie.py`. Akseptkriteriet er at status er uendret fra kjernen, og kjernen testes tegn for tegn i `test_status.py`. | avvist |
+| E1 | `tabell` krasjer i de første ukene av år 1 | false | Som B12. | avvist |
+| E2 | `graf` krasjer nær slutten av kalenderen | false | Som B12. | avvist |
+| E3 | `graf` får et annet område enn vurderingen | low | Som B6. | avvist |
+| E4 | Vurderingen hører til en annen uke eller serie | low | Som B6. | avvist |
+| E5 | `KeyError` når `estimert_uke` finnes for en annen årsak | false | `vurder` lager `estimert_uke` bare ved varsel og følg med. Feilen er høylytt og kan ikke nås. | avvist |
+| E6 | `loc` peker på `uke` når året er feil | low | Som B7. | avvist |
+| E7 | Påstanden om at radene også testes gjennom API-et gjelder ikke etiketten med år | low | Riktig. Raden er bare for kjernen, men T12 med analyseuke 2025 uke 52 gir året i etiketten gjennom ruten. Rettes med én test. | patch (gruppe H) |
+| V1 | Prognoseruten testes aldri for et anlegg i nord der vårgrensen er ulik | medium | Gap verifisert av V: mutanten overlevde, og gir feil status for 32–49 anlegg i de tre ukene som ble telt. | patch (gruppe A) |
+| V2 | Feil område til grafen i `bygg_detaljsvar` oppdages ikke | medium | Gap verifisert av V: to mutanter overlevde. | patch (gruppe B) |
+| V3 | `siste_telling` testes ikke når siste telling er 0 | medium | Gap verifisert av V: mutanten overlevde. 100 anlegg har siste telling 0 i 2026 uke 42. | patch (gruppe C) |
+| V4 | Vinduet t − 4 til t når t = a − 1 testes ikke for tre av statusene | medium | Gap verifisert av V: to mutanter overlevde. 9 anlegg i 2026 uke 42. | patch (gruppe C) |
 
 ## Design Notes
 
