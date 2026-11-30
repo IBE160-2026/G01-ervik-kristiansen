@@ -11,7 +11,7 @@ trend på nytt. De velger bare hvilke uker som er med, og henter verdiene:
   i vinduet. Grensen er R1-grensen i hver uke, eller None når området er ukjent.
 
 Typene har de samme feltene som modellene med samme navn i `marin.api.modeller` (AD-3).
-Tekstoppsummeringen under grafen (Story 2.6) lages av det samme innholdet.
+Tekstoppsummeringen under grafen (`marin.kjerne.tekster`) lages av det samme innholdet.
 """
 
 from collections.abc import Mapping

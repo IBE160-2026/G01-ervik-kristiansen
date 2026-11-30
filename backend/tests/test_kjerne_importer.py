@@ -57,6 +57,7 @@ def test_kjernen_har_moduler():
         "status.py",
         "detalj.py",
         "treffsikkerhet.py",
+        "tekster.py",
     }
 
 

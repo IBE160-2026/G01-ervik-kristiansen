@@ -5,10 +5,12 @@ utvikling. Rutene er søket, anlegget med de valgbare analyseukene, og prognosen
 anlegg og en analyseuke. Rutene regner ikke selv: prognosen settes sammen i
 `marin.api.detaljsvar` av det kjernen lager.
 
-Ved oppstart leses datasett.json én gang og holdes i minnet. Rutene får det gjennom
-avhengigheten `hent_datasett`. Et ukjent lokalitetsnummer gir 404 med `{"detail": …}`, også
-når uka er ugyldig. En uke som ikke kan velges, gir 422 i samme form som FastAPIs egne
-valideringsfeil, så 422 har én form i kontrakten.
+Ved oppstart leses datasett.json og backtest.json én gang og holdes i minnet. Rutene får dem
+gjennom avhengighetene `hent_datasett` og `hent_backtest`. Uten en gyldig backtest.json
+starter appen likevel, og usikkerhetsteksten er da uten tall (FR19). Et ukjent
+lokalitetsnummer gir 404 med `{"detail": …}`, også når uka er ugyldig. En uke som ikke kan
+velges, gir 422 i samme form som FastAPIs egne valideringsfeil, så 422 har én form i
+kontrakten.
 
 Finnes frontend-bygget (`frontend/out/` etter `npm run build`), serverer appen det på `/`
 etter alle `/api`-rutene, så Marin kan kjøres lokalt som én prosess (NFR1). På Vercel er
@@ -28,10 +30,13 @@ from fastapi.staticfiles import StaticFiles
 from marin.api.detaljsvar import bygg_detaljsvar, til_anlegginfo
 from marin.api.modeller import AnleggInfo, Anleggsvar, Detaljsvar, Feilsvar, Uke
 from marin.api.sok import sok
+from marin.kilder import backtestfil
 from marin.kilder.datasett import Datasett, last
 from marin.kjerne import modeller as kjerne
 from marin.kjerne.konstanter import FORSTE_UKE, SISTE_UKE
 from marin.kjerne.omrade import omrade_fra_fylke
+from marin.kjerne.tekster import usikkerhetstekst
+from marin.kjerne.treffsikkerhet import Backtestresultat
 from marin.kjerne.uker import alle_uker
 
 UTVIKLINGSOPPHAV: Final = "http://localhost:3000"
@@ -66,8 +71,9 @@ FRONTEND_BYGG: Final = _frontend_bygg()
 
 @asynccontextmanager
 async def levetid(app: FastAPI) -> AsyncIterator[None]:
-    """Leser datasett.json én gang ved oppstart og holder det i minnet (AD-10)."""
+    """Leser datasett.json og backtest.json én gang ved oppstart og holder dem i minnet (AD-10)."""
     app.state.datasett = last()
+    app.state.backtest = backtestfil.last()
     yield
 
 
@@ -77,6 +83,17 @@ def hent_datasett(request: Request) -> Datasett:
 
 
 DatasettAvhengighet = Annotated[Datasett, Depends(hent_datasett)]
+
+
+def hent_backtest(request: Request) -> Backtestresultat | None:
+    """Avhengigheten som gir rutene backtesten som ble lest ved oppstart.
+
+    None når backtest.json mangler eller ikke er gyldig.
+    """
+    return request.app.state.backtest
+
+
+BacktestAvhengighet = Annotated[Backtestresultat | None, Depends(hent_backtest)]
 
 ruter = APIRouter()
 """API-rutene. `lag_app` tar dem med før frontend-bygget, så de alltid kommer først."""
@@ -133,11 +150,18 @@ def hent_anlegg(anlegg: AnleggAvhengighet) -> Anleggsvar:
 
 
 @ruter.get("/api/anlegg/{lokalitetsnr}/prognose", summary="Hent prognosen", responses=_UKJENT_ANLEGG)
-def hent_prognose(anlegg: AnleggAvhengighet, ar: int, uke: int) -> Detaljsvar:
+def hent_prognose(anlegg: AnleggAvhengighet, backtest: BacktestAvhengighet, ar: int, uke: int) -> Detaljsvar:
     """Prognosen for anlegget med analyseuka `ar` og `uke` (FR7–FR20a)."""
     info, serie = anlegg
     analyseuke = _valgt_analyseuke(ar, uke)
-    return bygg_detaljsvar(info, serie, omrade_fra_fylke(info.fylke), analyseuke, "innebygd")
+    return bygg_detaljsvar(
+        info,
+        serie,
+        omrade_fra_fylke(info.fylke),
+        analyseuke,
+        "innebygd",
+        usikkerhetstekst=usikkerhetstekst(backtest),
+    )
 
 
 def _ukjent_api_sti(sti: str) -> None:

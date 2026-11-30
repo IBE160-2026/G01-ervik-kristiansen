@@ -60,11 +60,11 @@ Tonen er **forklarende**, ikke bare kort og saklig. Brukeren har god kjennskap t
 | Rød – brudd nå | «✕ Brudd nå» | «Siste telling (uke 42) var 0,61. Det er på eller over grensen på 0,5 som gjelder denne uka.» |
 | Gul | «! Følg med: grensen kan nås om X uker» + « (uke Y)» | «Lusetallene har steget de siste ukene. Fortsetter trenden, kan anlegget passere grensen på 0,5 i uke 46.» |
 | Grønn | «✓ Ingen kryssing ventet innen 6 uker» | «Fortsetter trenden fra de siste ukene, holder anlegget seg under grensen de neste 6 ukene.» |
-| Grå – for lite data | «– For lite data» | «Bare 2 av de siste 5 ukene har telling. Marin trenger minst 3 tellinger for å lage en prognose.» |
-| Grå – ingen ny telling | «– Ingen ny telling siden uke X» | «Siste telling er fra uke 40, mer enn én uke før analyseuka. Da lager Marin ingen prognose. Grafen og tabellen viser målte tall og grensen.» (fra retning A-skissen) |
+| Grå – for lite data | «– For lite data» | «Bare 2 av de siste 5 ukene har telling. Marin trenger minst 3 tellinger for å lage en prognose.» Uten telling: «Ingen av de siste 5 ukene har telling. Marin trenger minst 3 tellinger for å lage en prognose.» (avgjort 2026-11-30) |
+| Grå – ingen ny telling | «– Ingen ny telling siden uke X» | «Siste telling er fra uke 40, mer enn én uke før analyseuka. Da lager Marin ingen prognose. Grafen og tabellen viser målte tall og grensen.» (fra retning A-skissen) Har ingen av de 5 ukene i tabellen telling, er siste setning «Ingen av de 5 ukene før analyseuka har telling, så grafen viser bare grensen.» (avgjort 2026-11-30) |
 | Grå – ukjent område | «? Ukjent område: grensen kan ikke bestemmes» | «Anlegget mangler fylke i datagrunnlaget. Da vet ikke Marin hvilken lusegrense som gjelder, og lager ingen prognose.» |
 
-Entall: «grensen nås om 1 uke» (T12). Retningsordet i første del av setningen («har steget», «har falt», «har ligget stabilt») følger fortegnet på trendlinja. Grensen i setningen er grensen som gjelder i uke Y (0,2 i vårperioden).
+Entall: «grensen nås om 1 uke» (T12). Retningsordet i første del av setningen («har steget», «har falt», «har ligget stabilt») følger fortegnet på trendlinja. Grensen i setningen er grensen som gjelder i uke Y (0,2 i vårperioden). Ved brudd nå er den grensen i analyseuka.
 
 **Tekstoppsummering under grafen**
 
@@ -73,13 +73,21 @@ Synlig figurtekst under grafen (se *Accessibility Floor*). Tall med desimalkomma
 | Tilstand | Mal (eksempel) |
 |---|---|
 | Rød varsel / gul (prognose med kryssing) | «Målte lusetall uke 10–14, 2026: 0,08, 0,10, ikke telt, 0,14 og 0,16. Siste telling 0,16 i uke 14. Trenden gir 0,18 i uke 15, 0,20 i uke 16, 0,22 i uke 17, 0,24 i uke 18, 0,26 i uke 19 og 0,28 i uke 20. Grensen er 0,5 til og med uke 15 og 0,2 fra uke 16. Trenden når grensen i uke 16.» |
-| Grønn (prognose uten kryssing) | «Målte lusetall uke 37–42, 2026: … Siste telling 0,12 i uke 42. Trenden gir 0,13 i uke 43, … og 0,18 i uke 48. Grensen er 0,5 i alle ukene. Trenden når ikke grensen innen uke 48.» |
-| Rød – brudd nå | «Målte lusetall uke 37–42, 2026: … Siste telling 0,61 i uke 42, som er på eller over grensen på 0,5. Ingen trendlinje.» |
-| Grå – for lite data | «Målte lusetall uke 38–42, 2026: 0,21, ikke telt, ikke telt, 0,25 og ikke telt. Grensen er 0,5 i alle ukene. Ingen trendlinje: for få tellinger.» |
-| Grå – ingen ny telling | «Målte lusetall uke 35–40, 2026: … Siste telling 0,30 i uke 40. Ingen telling i uke 41–42. Grensen er 0,5 i alle ukene. Ingen trendlinje.» |
-| Grå – ukjent område | «Målte lusetall uke 37–42, 2026: … Siste telling 0,30 i uke 42. Grensen er ukjent fordi anlegget mangler fylke, så grafen viser ingen grenselinje. Ingen trendlinje.» |
+| Grønn (prognose uten kryssing) | «Målte lusetall uke 38–42, 2026: … Siste telling 0,12 i uke 42. Trenden gir 0,13 i uke 43, … og 0,18 i uke 48. Grensen er 0,5 i alle ukene. Trenden når ikke grensen innen uke 48.» |
+| Rød – brudd nå | «Målte lusetall uke 38–42, 2026: … Siste telling 0,61 i uke 42, som er på eller over grensen på 0,5. Ingen trendlinje.» |
+| Grå – for lite data | «Målte lusetall uke 37–41, 2026: ikke telt, 0,21, ikke telt, ikke telt og 0,25. Grensen er 0,5 i alle ukene. Ingen trendlinje: for få tellinger.» |
+| Grå – ingen ny telling | «Målte lusetall uke 37–41, 2026: … Siste telling 0,30 i uke 40. Ingen telling i uke 41–42. Grensen er 0,5 i alle ukene. Ingen trendlinje.» |
+| Grå – ukjent område | «Målte lusetall uke 38–42, 2026: … Siste telling 0,30 i uke 42. Grensen er ukjent fordi anlegget mangler fylke, så grafen viser ingen grenselinje. Ingen trendlinje.» |
 
-Regelen for grensen: én grense skrives «Grensen er 0,5 i alle ukene»; når den endres i vinduet, skrives hvert trinn med første og siste uke («0,5 til og med uke 15 og 0,2 fra uke 16 til og med uke 21»). Uker uten telling skrives «ikke telt».
+Regelen for grensen: den gjelder ukene i grafen. Én grense skrives «Grensen er 0,5 i alle ukene»; når den endres, skrives hvert trinn med første og siste uke, men det første trinnet har ingen første uke og det siste har ingen siste uke («0,5 til og med uke 15, 0,2 fra uke 16 til og med uke 21 og 0,5 fra uke 22»).
+
+Regler for ukene og tellingene (avgjort 2026-11-30):
+
+- De målte ukene er de 5 ukene i ukestabellen. Over årsskiftet: «uke 50, 2025 til uke 2, 2026».
+- Uker uten telling skrives «ikke telt». Har ingen av de 5 ukene telling, skrives «Målte lusetall uke 37–41, 2026: ingen av ukene er telt.»
+- «Siste telling …» er med når det finnes en telling, men ikke ved for lite data. Ved brudd nå brukes grensen i analyseuka.
+- «Ingen telling i …» ved ingen ny telling går fra uka etter siste telling til analyseuka. Over årsskiftet: «Ingen telling i uke 51, 2025 til uke 2.»
+- Trenden skrives for de 6 ukene etter analyseuka, også når siste telling er fra uka før.
 
 **Annen mikrotekst**
 
@@ -110,6 +118,7 @@ Regelen for grensen: én grense skrives «Grensen er 0,5 i alle ukene»; når de
 | Over analyseuka i statusboksen | «Prognose regnet fra uke 42, 2026» (fra skissen) |
 | Usikkerhetstekst (FR19) | «Prognosen er en enkel trendberegning, ikke en garanti. I en test på data fra 2025–2026 varslet Marin rødt 2–4 uker før X % av bruddene. Av alle røde varsler ble Y % fulgt av brudd innen 4 uker.» (PRD FR19) |
 | Usikkerhetstekst, presisjon under 20 % (FR19, M1-C) | «Prognosen er en enkel trendberegning, ikke en garanti. Rød status betyr at du bør følge ekstra med, ikke at grensen helt sikkert brytes. I en test på data fra 2025–2026 varslet Marin rødt 2–4 uker før X % av bruddene. Av alle røde varsler ble Y % fulgt av brudd innen 4 uker.» (PRD FR19, reaksjonen på M1-C. Backtesten i Story 1.7 ga 13,3 % presisjon, så det er denne teksten som vises.) |
+| Usikkerhetstekst uten tall (FR19) | «Prognosen er en enkel trendberegning, ikke en garanti.» (når resultatfila fra backtesten mangler eller er ugyldig, også etter M1-C, avgjort 2026-11-30) |
 | Opplasting, om lagring (FR26) | «Fila lagres ikke. Tallene forsvinner når du går bort fra prognosen for dem, lukker fanen eller laster opp en ny fil.» |
 
 | Gjør | Ikke gjør |
