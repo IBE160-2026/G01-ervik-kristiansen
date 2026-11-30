@@ -40,6 +40,9 @@ Fredrik ba meg pushe loggcommiten for Story 2.5, flette PR #14 og fortsette på 
   - Sjekken «Vercel» består.
   - På forhåndsvisningen ga `vercel curl` de samme tekstene for 10560 og 12022 som lokalt, med 16 % og 13 % i usikkerhetsteksten. `backtest.json` er altså med i bygget.
   - 2025 uke 53 gir 422, et ukjent nummer gir 404, og forsiden svarer 200.
+- **Fletting:** Fredrik ba meg flette PR #15 med merge-commit (`2fdf7da`).
+  - Vercel-bygget av `main` lyktes. I produksjon på https://g01-ervik-kristiansen.vercel.app har 10560 og 12022 de samme tekstene, med 16 % og 13 %. 2025 uke 53 gir 422, et ukjent nummer gir 404, og forsiden svarer 200.
+  - Grenen `story/2-7-detaljside-med-statusboks-og-ukestabell` er laget fra `main`, og Story 2.6 er satt til `done` der (`d65bd13`).
 
 ### Åpne punkter
 - Fredrik: avgjør om forklaringen ved varsel og følg med skal ha en egen mal når trenden er fallende eller flat. 100 svar sier «har falt … passerer anlegget grensen» på en grense som ikke endres, og i 233 svar faller grensen til 0,2 uten at teksten sier det. Ingen av dem er i 2026 uke 42 (`deferred-work.md`).
