@@ -14,7 +14,7 @@ til, gjelder (R4):
    horisonten, og grønn når den ikke nås innen HORISONT uker.
 
 `tekst` er R4-teksten uten symbol, slik at `f"{symbol} {tekst}"` er tegn for tegn lik
-briefen. Forklaringssetningene (FR15a, FR20) kommer i Story 2.6.
+briefen. Forklaringssetningene (FR15a, FR20) lages i `marin.kjerne.tekster`.
 """
 
 from collections.abc import Mapping

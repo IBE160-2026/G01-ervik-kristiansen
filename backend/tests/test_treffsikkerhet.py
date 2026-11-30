@@ -28,6 +28,7 @@ from marin.kjerne.treffsikkerhet import (
     backtest,
     er_treff,
     fulgt_av_brudd,
+    hele_prosent,
     kryssinger,
 )
 from marin.kjerne.uker import alle_uker, pluss
@@ -387,6 +388,112 @@ def test_prosent_i_sammendraget_regnes_fra_antallene(teller, nevner, prosent):
     linjer = r.sammendrag("x.json").splitlines()
     assert linjer[1].endswith(f"Treffandel: {prosent} %.")
     assert linjer[2].endswith(f"Presisjon: {prosent} %.")
+
+
+@pytest.mark.parametrize(
+    ("teller", "nevner", "prosent"),
+    [(1, 8, 13), (3, 8, 38), (1, 200, 1), (1, 201, 0), (2, 3, 67), (14499, 99995, 14), (0, 7, 0), (7, 7, 100)],
+)
+def test_hele_prosent_er_heltall_med_halvdeler_opp_fra_antallene(teller, nevner, prosent):
+    # 14499/99995 er 14,4997 %, men den avrundede andelen 0,1450 ville gitt 15.
+    svar = hele_prosent(teller, nevner)
+    assert (svar, type(svar)) == (prosent, int)
+
+
+# Lesing av backtest.json
+
+
+GYLDIG = resultat(
+    antall_kryssinger=8, antall_treff=2, antall_varsler=9, antall_varsler_med_brudd=1, utelatt_kryssinger=3
+)
+
+
+def med(**felt) -> str:
+    """Teksten til GYLDIG der noen av feltene er byttet ut, skrevet av json.dumps."""
+    return json.dumps(json.loads(GYLDIG.til_json()) | felt)
+
+
+def uten(navn: str) -> str:
+    data = json.loads(GYLDIG.til_json())
+    del data[navn]
+    return json.dumps(data)
+
+
+@pytest.mark.parametrize("r", [GYLDIG, resultat(), resultat(antall_treff=0, antall_kryssinger=3)])
+def test_fra_json_gir_det_samme_resultatet_som_ble_skrevet(r):
+    assert Backtestresultat.fra_json(r.til_json()) == r
+
+
+def test_fra_json_bryr_seg_ikke_om_mellomrom_linjeskift_og_rekkefolge():
+    data = json.loads(GYLDIG.til_json())
+    for tekst in (
+        med(),
+        GYLDIG.til_json().replace("\n", "\r\n"),
+        json.dumps(data, indent=8),
+        json.dumps(dict(reversed(data.items()))),
+        med(treffandel=0.25),  # 0.2500 i fila
+    ):
+        assert Backtestresultat.fra_json(tekst) == GYLDIG
+
+
+@pytest.mark.parametrize("navn", [f.name for f in dataclasses.fields(Backtestresultat)])
+def test_fra_json_trenger_alle_feltene(navn):
+    with pytest.raises(ValueError):
+        Backtestresultat.fra_json(uten(navn))
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "",
+        "ikke json",
+        "{",
+        "null",
+        "1",
+        "[]",
+        '"antall_treff"',
+        "[" * 200_000,
+        med() + med(),
+        med(nytt_felt=1),
+        # Antallene
+        med(antall_treff="2"),
+        med(antall_treff=2.0),
+        med(antall_treff=None),
+        med(antall_varsler_med_brudd=True),
+        med(antall_treff=-2),
+        med(antall_treff=9),
+        med(antall_varsler_med_brudd=10),
+        med(antall_kryssinger=0, antall_treff=0),
+        med(antall_varsler=0, antall_varsler_med_brudd=0),
+        med(utelatt_varsler=-1),
+        # Versjonen, parameterne og siste uke
+        med(versjon=2),
+        med(versjon="1"),
+        med(versjon=True),
+        med(versjon=1.0),
+        med(parametere={"vindu": 6, "minste_tellinger": 3, "horisont": 6, "maks_uker_rod": 3}),
+        med(parametere={"vindu": 5, "minste_tellinger": 3, "horisont": 6}),
+        med(parametere={"vindu": 5, "minste_tellinger": 3, "horisont": 6, "maks_uker_rod": 3, "ny": 1}),
+        med(parametere={"vindu": 5.0, "minste_tellinger": 3, "horisont": 6, "maks_uker_rod": 3}),
+        med(parametere=[5, 3, 6, 3]),
+        med(siste_uke={"ar": 2026, "uke": 41}),
+        med(siste_uke="uke 42, 2026"),
+        # Andelene
+        med(treffandel=0.2501),
+        med(presisjon=0.1112),
+        med(presisjon="0.1111"),
+        med(presisjon=None),
+        med(presisjon=float("nan")),
+        med().replace("0.1111", "1e99999999999999999999"),
+        # Antall som er endret uten at andelen er det
+        med(antall_treff=3),
+        med(antall_varsler_med_brudd=2),
+    ],
+    ids=lambda tekst: tekst[:20],
+)
+def test_fra_json_gir_valueerror_for_ugyldig_innhold(tekst):
+    with pytest.raises(ValueError):
+        Backtestresultat.fra_json(tekst)
 
 
 # Backtesten bruker vurder med hele serien (AD-1)

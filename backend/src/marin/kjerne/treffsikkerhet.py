@@ -186,6 +186,28 @@ class Backtestresultat:
         linjer = [f"  {json.dumps(f.name)}: {_json_verdi(getattr(self, f.name))}" for f in fields(self)]
         return "{\n" + ",\n".join(linjer) + "\n}\n"
 
+    @classmethod
+    def fra_json(cls, tekst: str) -> "Backtestresultat":
+        """Leser teksten fra backtest.json. Gir ValueError når innholdet ikke er gyldig.
+
+        Innholdet er gyldig bare når de seks antallene er gyldige, og resten er likt det
+        `til_json` skriver for dem: versjonen, parameterne, siste uke og andelene, og ingen
+        andre felt. Mellomrom, linjeskift og rekkefølgen på feltene har ikke noe å si.
+        """
+        try:
+            data = json.loads(tekst, parse_float=Decimal)
+            resultat = cls(**{navn: data[navn] for navn in _ANTALL})
+        except (ArithmeticError, LookupError, RecursionError, TypeError) as feil:
+            # Et tall Decimal ikke kan lage, et felt som mangler, for mange nivåer, eller
+            # en annen type enn objekt og heltall. Feil i JSON-en gir allerede ValueError.
+            raise ValueError(f"ugyldig backtestresultat ({type(feil).__name__}: {feil})") from feil
+        if not _likt(data, json.loads(resultat.til_json(), parse_float=Decimal)):
+            raise ValueError(
+                "ugyldig backtestresultat (versjonen, parameterne, siste uke eller andelene stemmer "
+                "ikke med kjernen og antallene, eller det er felt for mye)"
+            )
+        return resultat
+
     def sammendrag(self, filnavn: str) -> str:
         """De fire linjene som skallet skriver til terminalen etter at `filnavn` er skrevet.
 
@@ -243,6 +265,14 @@ def backtest(anlegg: Iterable[tuple[Serie, Omrade | str]]) -> Backtestresultat:
     return Backtestresultat(**antall)
 
 
+def hele_prosent(teller: int, nevner: int) -> int:
+    """teller / nevner som hele prosent med halvdeler opp, for eksempel 13 for 1 av 8 (FR19).
+
+    Regnes eksakt fra antallene, ikke fra en andel som allerede er avrundet.
+    """
+    return int(_avrund(100 * teller, nevner, 0))
+
+
 def _sjekk_serie_og_omrade(serie: Serie, omrade: Omrade | str) -> Omrade:
     if not isinstance(serie, Serie):
         raise TypeError(f"serie må være Serie, ikke {type(serie).__name__}")
@@ -269,6 +299,13 @@ def _avrund(teller: int, nevner: int, desimaler: int) -> Decimal:
 def _prosent(teller: int, nevner: int) -> str:
     # Prosent med én desimal og desimalkomma, for eksempel «28,3».
     return f"{_avrund(100 * teller, nevner, 1):f}".replace(".", ",")
+
+
+def _likt(a: object, b: object) -> bool:
+    # For Python er True, 1 og Decimal("1.0") like, så typen sjekkes også.
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_likt(a[navn], b[navn]) for navn in a)
+    return type(a) is type(b) and a == b
 
 
 def _json_verdi(verdi: object) -> str:

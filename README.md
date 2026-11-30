@@ -14,11 +14,11 @@ uv sync        # installerer avhengighetene (trenger nett første gang)
 uv run pytest  # kjører alle backendtestene
 ```
 
-To av testene leser hele BarentsWatch-utdraget, og én kjører backtesten på hele datasettet, så testene tar omtrent 55 sekunder.
+To av testene leser hele BarentsWatch-utdraget, og én kjører backtesten på hele datasettet, så testene tar omtrent ett til to minutter.
 
 ### API-et
 
-API-et er en FastAPI-app i `backend/src/marin/api/`. Den startes på port 8000, som beskrevet under [Kjøring](#kjøring). Rutene og svarmodellene vises da på http://127.0.0.1:8000/docs. Appen leser `datasett.json` én gang ved oppstart. CORS tillater bare `http://localhost:3000`, der frontenden kjører i utvikling.
+API-et er en FastAPI-app i `backend/src/marin/api/`. Den startes på port 8000, som beskrevet under [Kjøring](#kjøring). Rutene og svarmodellene vises da på http://127.0.0.1:8000/docs. Appen leser `datasett.json` og `backtest.json` én gang ved oppstart. Uten en gyldig `backtest.json` starter appen likevel, men usikkerhetsteksten har da ingen tall, og én advarsel skrives til stderr. CORS tillater bare `http://localhost:3000`, der frontenden kjører i utvikling.
 
 `backend/openapi.json` er kontrakten mellom backend og frontend, og frontend-typene genereres fra den. Fila lages fra appen og committes. Endres en modell eller en rute, lages den på nytt slik:
 
