@@ -47,6 +47,11 @@ Fredrik ba meg fortsette der vi slapp 29.11. Da var det avtalt å ta Story 2.5 (
     - 2025 uke 53 gir 422, og et ukjent nummer med uke 99 gir 404 med «Fant ikke anlegget.».
     - Søket på «langholm» gir de samme to treffene som før, og forsiden svarer 200.
   - Det første forsøket traff produksjon, fordi adressen ble tom. Det var bare lesing, og `main` svarte 501 som ventet.
+- **Vercel-koblingen:** det første forsøket koblet også mappen til Vercel-prosjektet. CLI-en laget `.vercel/` og la `.vercel` til i `.gitignore`. Begge er fjernet, og ingenting av det ble committet.
+- **Fletting:** Fredrik ba meg flette PR #14 med merge-commit (`0f4ee64`).
+  - Vercel-bygget av `main` lyktes.
+  - I produksjon på https://g01-ervik-kristiansen.vercel.app gir 10560 og 12022 200, 2025 uke 53 gir 422, og et ukjent nummer gir 404. Et par kall under utrullingen ga fortsatt 501.
+  - Grenen `story/2-6-forklarende-tekster-fra-kjernen` er laget fra `main`, og Story 2.5 er satt til `done` der.
 
 ### Åpne punkter
 - Story 2.8: avgjør hvordan kryssingsmarkøren tegnes når trendlinja allerede er på eller over grensen i analyseuka eller før. Det gjelder 11 av 125 svar med kryssing i 2026 uke 42, for eksempel 12022 (`deferred-work.md`).
