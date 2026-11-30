@@ -37,8 +37,16 @@ Fredrik ba meg fortsette der vi slapp 29.11. Da var det avtalt å ta Story 2.5 (
   - Fem av reviewernes mutanter og to egne ble prøvd i en kopi av backend. Testene fanget alle.
   - Før review, mot uvicorn: 10560 gir 200 på 18 ms med kommunen «Tromsø». 2025 uke 53 gir 422, og ukjent nr gir 404. Dette er ikke kjørt på nytt, og rettelsene endret bare docstringer, tester og README.
 - **Testtid:** den var 130–134 s da alt ble kjørt første gang, 73 s nå og 54 s i morges. De nye testene tok ca. 6 s da de kom. Resten av forskjellen er ikke forklart.
-- **Commit og status:** `3e8d6eb`, ikke pushet. Specen står som `done`, og Story 2.5 står som `review` i sprint-status.
+- **Commit og status:** `3e8d6eb`, pushet da PR-en ble laget. Specen står som `done`, og Story 2.5 står som `review` i sprint-status.
 - **Løst i `issues.md`:** docstringen i `trend.py`, 404 i `openapi.json`, avrunding av trenden i `Grafpunkt`, beskrivelsen i `format.json` og `til_anlegginfo` i rutene.
+- **PR:** Fredrik ba meg pushe grenen og lage PR-en: [PR #14](https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/14).
+  - Sjekken «Vercel» består.
+  - På forhåndsvisningen ga `vercel curl` disse svarene:
+    - 10560 gir 200 med kommunen «Tromsø», og prognosen for 2026 uke 42 gir 5 rader og 11 punkter.
+    - 12022 gir «✕ Varsel: grensen nås om 1 uke» og etiketten «✕ Varsel uke 43».
+    - 2025 uke 53 gir 422, og et ukjent nummer med uke 99 gir 404 med «Fant ikke anlegget.».
+    - Søket på «langholm» gir de samme to treffene som før, og forsiden svarer 200.
+  - Det første forsøket traff produksjon, fordi adressen ble tom. Det var bare lesing, og `main` svarte 501 som ventet.
 
 ### Åpne punkter
 - Story 2.8: avgjør hvordan kryssingsmarkøren tegnes når trendlinja allerede er på eller over grensen i analyseuka eller før. Det gjelder 11 av 125 svar med kryssing i 2026 uke 42, for eksempel 12022 (`deferred-work.md`).
