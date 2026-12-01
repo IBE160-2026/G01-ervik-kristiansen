@@ -82,7 +82,7 @@ Kari er driftsleder på et anlegg på Hitra og har ingen datafaglig bakgrunn. Hu
   - Frontend velger farge og stil bare ut fra `farge` og `arsak`. Den regner aldri ut status, trend, grense, vindu, tabellrader, x-område eller valgbare uker, og den har ingen ISO-kalender.
 - `datasett.json` og `backtest.json` leses én gang ved oppstart med `importlib.resources` og holdes i minnet.
 - **Statisk frontend:** Next.js bygges med `output: 'export'` og `trailingSlash: true`, uten route handlers, server actions, middleware, `rewrites` eller dynamiske ruter. Detaljsiden er `/anlegg/?nr={nr}`, med `&husket=1` ved omdirigering. Sider som bruker `useSearchParams`, pakkes i `<Suspense>` med en nøytral reserve.
-- **Henting:** detaljsiden sender én forespørsel per valgt analyseuke, 300 ms etter siste endring. Svar for en uke som ikke lenger er valgt, avbrytes med `AbortController`. Hele siden tegnes fra ett `Detaljsvar`.
+- **Henting:** detaljsiden sender én forespørsel per valgt analyseuke, 300 ms etter siste endring. Svar for en uke som ikke lenger er valgt, avbrytes med `AbortController`. Hele siden tegnes fra ett `Detaljsvar`. Alle kall har en tidsgrense på 20 sekunder i `hentJson` (avgjort 2026-12-01).
 - **Husket anlegg:** `frontend/src/lib/husketAnlegg.ts` lagrer i `localStorage` under `marin.sistViste`, bare etter et vellykket `Detaljsvar` med `kilde = innebygd`. Modulen tåler at lagringen mangler eller feiler. Forsiden omdirigerer bare første gang appen tegnes i fanen, til `/anlegg/?nr={nr}&husket=1`.
 - **Graf:** `TrendGraf` er en egen SVG-komponent uten grafbibliotek. Den tegner bare `Detaljsvar.graf`.
 - **Formatering:** `formatLus` og `formatUke` i `frontend/src/lib/format.ts` testes mot de samme vektorene som kjernen, i `backend/tests/data/format.json`.
@@ -131,7 +131,7 @@ Kari er driftsleder på et anlegg på Hitra og har ingen datafaglig bakgrunn. Hu
   - En synlig tekstoppsummering står under grafen som figurtekst.
   - All tekst i grafen er minst 13 CSS-px slik den vises, og følger tekstzoom. Tekst i en SVG som skaleres med `viewBox`, oppfyller ikke kravet.
 - **Tilgjengelighet:**
-  - Siden har `lang="nb"`. Alt kan brukes med tastatur, og Tab-rekkefølgen følger leserekkefølgen.
+  - Siden har `lang="nb"`. Tittelen på detaljsiden er `aria-live="polite"`, så navnet på anlegget leses opp når siden åpnes (avgjort 2026-12-01). Alt kan brukes med tastatur, og Tab-rekkefølgen følger leserekkefølgen.
   - Fokusmarkeringen er synlig: 2px aksent med 2px avstand. Lenker er i aksentfarge og understreket.
   - Ingen funksjon finnes bare ved hover. Trykkflater er minst 44 × 44px på mobil, og felt og knapper er minst 44px høye.
   - Siden har ingen vannrett rulling ved 320px bredde, 400 % zoom og økt tekstavstand. Toppfeltet bryter til to linjer ved behov.
@@ -141,7 +141,7 @@ Kari er driftsleder på et anlegg på Hitra og har ingen datafaglig bakgrunn. Hu
 - Epic 1 er ferdig og leverer `vurder`, ISO-kalenderen, `grense`, `omrade_fra_fylke`, `format_lus`/`format_uke`, `datasett.json` og `backtest.json`.
 - Story 2.1 (kontrakten) kommer først. Deretter kan backend (2.5, så 2.6) og frontend (2.2, så 2.3) bygges parallelt. 2.4 og 2.5 er uavhengige av hverandre. 2.3 trenger bygget fra 2.2.
 - 2.5 og 2.6 er ferdige: svaret har status, tabell, graf og alle tekstene. 2.6b endrer tre av tekstene etter beslutninger 2026-11-30.
-- 2.7 tegner detaljsiden fra `Detaljsvar`. 2.8 (grafen mellom statusboksen og tabellen), 2.9 (ukevelgeren) og 2.10 (husket anlegg) bygger på 2.7. 2.11 (sjekklisten, lokalt og på Vercel) kommer sist.
+- 2.7 er ferdig: `Detaljvisning` i `Detaljer.tsx` tegner detaljsiden fra `Detaljsvar`. 2.8 (grafen mellom statusboksen og tabellen), 2.9 (ukevelgeren) og 2.10 (husket anlegg) bygger på 2.7. 2.11 (sjekklisten, lokalt og på Vercel) kommer sist.
 - Epic 3 gjenbruker detaljsiden og `bygg_detaljsvar` for opplastede data (`kilde = opplastet`, `/anlegg/?opplastet=1`). Modeller, ruter og lenke for opplasting lages ikke i denne epicen.
 - Fra Epic 1 gjelder dette fortsatt (`_bmad-output/implementation-artifacts/deferred-work.md`):
   - `uv run pytest` blokkeres av Windows Programkontroll på Fredriks maskin. Bruk `uv run python -m pytest` i stedet.
