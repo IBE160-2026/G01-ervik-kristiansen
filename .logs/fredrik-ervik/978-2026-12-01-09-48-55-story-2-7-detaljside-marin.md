@@ -1,0 +1,28 @@
+# Story 2.7: detaljside med statusboks og ukestabell (Marin)
+
+## 2026-12-01 kl. 09:48 — Fredrik Ervik
+
+### Oppgave
+Fortsette der forrige økt slapp: flette PR #16 (2.6b) og bygge Story 2.7, så Kari ser status, lusetall og usikkerhetstekst på detaljsiden. Sidene skulle også få egne fanetitler.
+
+### Plan
+- Plandokument: [spec-2-7](../../_bmad-output/implementation-artifacts/spec-2-7-detaljside-med-statusboks-og-ukestabell.md), godkjent av Fredrik («Godkjenn og fortsett»).
+- Valg fra Fredrik: melding og «Prøv igjen» ved feil, specen beholdes hel, hovedøkten bygger selv og tre reviewere leser.
+- Bygge, kontrollere i Chrome, la Blind Hunter, Edge Case Hunter og Verification Gap lese diffen, rette og committe.
+
+### Resultat
+- PR #16 er flettet (`7a9c0f7`). Produksjonen er sjekket for 10181, 10050 og 10147.
+- Story 2.7 er committet lokalt som `abd41a5` på `story/2-7-detaljside-med-statusboks-og-ukestabell`. Ikke pushet. Sprintstatus: `review`.
+- Reviewen ga 31 funn, alle i triageloggen i specen. Viktigst: fanetittelen tapte et kappløp mot Next og kunne bli stående på «Anlegg – Marin», med en ekstra tittel igjen på forsiden. Gjenskapt og rettet med `<title>` på hver side i stedet for `metadata` og `document.title`. Design Notes i specen er rettet, den låste delen er ikke endret. Koden ble ikke tilbakestilt og bygget på nytt, slik malen sier, og revieweren har ikke lest rettingene.
+- Testhullene er tettet: `hentDetaljer` og `Detaljvisning` er skilt ut, og fire nye testfiler er lagt til.
+- Verifisert: `npm test` 225 bestått (138 før storyen), `npx tsc --noEmit` og `npm run build` uten feil, `uv run pytest` 1 028 bestått, 265 sjekker i Chrome uten feil, riktig tittel i 36 av 36 runder, og 20 av 20 mutasjoner fanget.
+- Feil underveis: hovedøkten kjørte `git checkout` på `klient.ts` og `sokeutfall.ts` og fjernet egne, ukommitterte endringer. De er lagt tilbake fra den lagrede diffen og kontrollert like. `aspect-square` på symbolsirkelen ble prøvd og tatt ut igjen, fordi symbolet vokste ut av sirkelen.
+- Lukket i `issues.md`: egne fanetitler (2.7).
+
+### Åpne punkter
+- Story 2.7: kontroller detaljsiden, fanetitlene og feilmeldingen på forhåndsvisningen på Vercel når PR-en er laget.
+- Fredrik: avgjør om kallene til API-et skal ha en tidsgrense, og hvor lang (`deferred-work.md`, gjelder også søket).
+- Prøv å stoppe lastingen i Firefox og Safari mens prognosen hentes: en `AbortError` siden ikke har utløst selv, kan gi evig lasting (`deferred-work.md`).
+- Fokus ved «Prøv igjen» er ikke testet automatisk, det krever et DOM-miljø som jsdom (`deferred-work.md`).
+- Fredrik: avgjør om skjermlesere skal høre navnet på anlegget når detaljsiden åpnes. Nå er det bare «Anlegg – Marin» og statusteksten som kan bli lest opp av seg selv, etter beslutningen om fanetitlene og UX-DR6 (ikke prøvd med skjermleser).
+- Story 2.8: forklaringen ved «ingen ny telling» nevner grafen, som ikke finnes på siden før 2.8.
