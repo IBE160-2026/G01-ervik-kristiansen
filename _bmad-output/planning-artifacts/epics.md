@@ -52,7 +52,7 @@ Kravtekstene under er forkortet. De testbare konsekvensene står i PRD-en, kap. 
 **Detaljside (PRD 5.5)**
 
 - FR15: Detaljsiden viser status med farge, symbol og tekst etter R4.
-- FR15a: Under R4-teksten står én forklarende setning etter malene i EXPERIENCE.md. Retningsordet følger fortegnet på trendlinja, og grensen i setningen er grensen i den estimerte uka.
+- FR15a: Under R4-teksten står én forklarende setning etter malene i EXPERIENCE.md. Retningsordet følger fortegnet på trendlinja, og grensen i setningen er grensen i den estimerte uka. Når trenden faller eller er flat, sier teksten hvorfor grensen likevel nås.
 - FR15b: Statusboksen kan forstås alene i et skjermbilde. Den viser anleggsnavn, lokalitetsnummer, kommune, fylke, teksten fra FR9 og status.
 - FR16: Grafen viser målte lusetall i vinduet, trendlinja forlenget til uke a + 6 og grensen per uke, som trapp når vårgrensen slår inn.
 - FR17: Tabellen viser de 5 ukene i vinduet, med uke og lusetall eller «ikke telt».
@@ -806,13 +806,17 @@ slik at jeg forstår hva statusen betyr uten datafaglig bakgrunn (FR15a, FR19, F
 **Gitt** en prognose med kryssing
 **Når** retningsordet velges
 **Så** gir stigende trend «har steget», fallende trend «har falt» og flat trend «har ligget stabilt»
-**Og** grensen i setningen er grensen i den estimerte uka, så en kryssing i vårperioden gir «grensen på 0,2»
+**Og** grensen i setningen er grensen i den estimerte uka, så en kryssing i vårperioden gir «grensen på 0,2» når trenden stiger
+**Og** når trenden faller eller er flat, og i den estimerte uka er på eller over grensen som gjelder i analyseuka, er forklaringen «Lusetallene har falt de siste ukene, men trenden ligger fortsatt på eller over grensen på 0,5 i uke 36.» (avgjort 2026-11-30, bygget i Story 2.6b)
+**Og** når trenden faller eller er flat, og i den estimerte uka er under grensen som gjelder i analyseuka, er forklaringen «Lusetallene har falt de siste ukene, men grensen settes ned til 0,2 i uke 16. Fortsetter trenden, passerer anlegget grensen da.», og ved følg med «… kan anlegget passere grensen da.» (avgjort 2026-11-30, bygget i Story 2.6b)
 
 **Gitt** T6 med analyseuke 14
 **Når** kjernen lager tekstoppsummeringen
 **Så** er den «Målte lusetall uke 10–14, 2026: 0,10, 0,12, 0,14, 0,16 og 0,18. Siste telling 0,18 i uke 14. Trenden gir 0,20 i uke 15, 0,22 i uke 16, 0,24 i uke 17, 0,26 i uke 18, 0,28 i uke 19 og 0,30 i uke 20. Grensen er 0,5 til og med uke 15 og 0,2 fra uke 16. Trenden når grensen i uke 16.» (UX-DR30)
 **Og** de andre tilstandene (uten kryssing, brudd nå, for lite data, ingen ny telling, ukjent område) følger sine maler i EXPERIENCE.md
 **Og** uker uten telling skrives «ikke telt», og når grensen endres i vinduet, skrives hvert trinn med første uke, og med siste uke når et nytt trinn følger
+**Og** ved brudd nå er grensen per uke med bare når den endres i grafens uker, og er grensen i uka til siste telling en annen enn i analyseuka, står det «grensen på 0,2 i uke 16» (avgjort 2026-11-30, bygget i Story 2.6b)
+**Og** uten kryssing er siste setning «Trenden er under grensen fra uke 41 til uke 48.» når trendlinja i grafen har vært på eller over grensen, fra uka etter den siste uka den er det (avgjort 2026-11-30, bygget i Story 2.6b)
 
 **Gitt** `backtest.json` i pakken
 **Når** usikkerhetsteksten lages

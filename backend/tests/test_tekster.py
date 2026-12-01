@@ -1,4 +1,4 @@
-"""Tester for de forklarende tekstene i marin.kjerne.tekster (Story 2.6, FR15a, FR19, FR20, UX-DR30).
+"""Tester for de forklarende tekstene i marin.kjerne.tekster (Story 2.6 og 2.6b, FR15a, FR19, FR20, UX-DR30).
 
 Radene i I/O-matrisen i spec-2-6 som ikke finnes i API-dataene, testes her direkte mot
 kjernen. De andre radene testes gjennom prognoseruten i test_api_prognose.py. Alle
@@ -17,6 +17,7 @@ from marin.kjerne.omrade import Omrade
 from marin.kjerne.status import Arsak, vurder
 from marin.kjerne.tekster import forklaring, tekstoppsummering, usikkerhetstekst
 from marin.kjerne.treffsikkerhet import Backtestresultat
+from marin.kjerne.uker import pluss
 
 SOR, NORD, UKJENT = Omrade.SOR, Omrade.NORD, Omrade.UKJENT
 
@@ -95,9 +96,13 @@ def test_omradet_kan_vaere_kode(omrade, kode):
 def test_retningsordet_ved_varsel_i_varperioden(verdier, retning):
     par = fortlopende(u(11), *verdier)
     assert arsak(par, u(15)) is Arsak.VARSEL
-    assert f(par, u(15)) == (
-        f"Lusetallene {retning} de siste ukene. Fortsetter trenden, passerer anlegget grensen på 0,2 i uke 16."
+    # En trend som ikke stiger, når grensen bare fordi den settes ned i uke 16.
+    slutt = (
+        ". Fortsetter trenden, passerer anlegget grensen på 0,2 i uke 16."
+        if retning == "har steget"
+        else ", men grensen settes ned til 0,2 i uke 16. Fortsetter trenden, passerer anlegget grensen da."
     )
+    assert f(par, u(15)) == f"Lusetallene {retning} de siste ukene{slutt}"
 
 
 @pytest.mark.parametrize(
@@ -111,8 +116,87 @@ def test_retningsordet_ved_varsel_i_varperioden(verdier, retning):
 def test_retningsordet_ved_folg_med_i_varperioden(verdier, retning):
     par = fortlopende(u(8), *verdier)
     assert arsak(par, u(12)) is Arsak.FOLG_MED
-    assert f(par, u(12)) == (
-        f"Lusetallene {retning} de siste ukene. Fortsetter trenden, kan anlegget passere grensen på 0,2 i uke 16."
+    slutt = (
+        ". Fortsetter trenden, kan anlegget passere grensen på 0,2 i uke 16."
+        if retning == "har steget"
+        else ", men grensen settes ned til 0,2 i uke 16. Fortsetter trenden, kan anlegget passere grensen da."
+    )
+    assert f(par, u(12)) == f"Lusetallene {retning} de siste ukene{slutt}"
+
+
+# Fallende eller flat trend som alt er på eller over grensen (2.6b)
+
+
+@pytest.mark.parametrize(
+    ("a", "verdier", "tekst"),
+    [
+        # Trenden er 0,92 i analyseuka og 0,69 i uka etter.
+        (
+            35,
+            ("0.44", "2.22", "3.63", "0.46", "0.16"),
+            "Lusetallene har falt de siste ukene, men trenden ligger fortsatt på eller over grensen på 0,5 i uke 36.",
+        ),
+        (
+            35,
+            ("0.40", "0.60", "1.50", "0.60", "0.40"),
+            "Lusetallene har ligget stabilt de siste ukene, men trenden ligger fortsatt på eller over "
+            "grensen på 0,5 i uke 36.",
+        ),
+        # Grensen settes opp fra 0,2 til 0,5 i den estimerte uka, og linja er over begge.
+        (
+            21,
+            ("1.00", "2.00", "3.00", "3.00", "0.10"),
+            "Lusetallene har falt de siste ukene, men trenden ligger fortsatt på eller over grensen på 0,5 i uke 22.",
+        ),
+        # Grensen settes ned fra 0,5 til 0,2 i den estimerte uka, men trenden (0,69) er over begge.
+        (
+            15,
+            ("0.44", "2.22", "3.63", "0.46", "0.16"),
+            "Lusetallene har falt de siste ukene, men trenden ligger fortsatt på eller over grensen på 0,2 i uke 16.",
+        ),
+    ],
+    ids=["fallende", "flat", "grensen settes opp", "grensen settes ned"],
+)
+def test_trend_som_ikke_stiger_og_alt_er_over_grensen(a, verdier, tekst):
+    par = fortlopende(u(a - 4), *verdier)
+    assert arsak(par, u(a)) is Arsak.VARSEL
+    assert f(par, u(a)) == tekst
+    assert o(par, u(a)).endswith(f" Trenden når grensen i uke {a + 1}.")
+
+
+def test_fallende_trend_over_grensen_i_analyseuka_kan_na_den_igjen_naar_den_settes_ned():
+    # Trenden er 0,50 i analyseuka, 0,47 i uka etter og 0,32 i uke 16, der grensen er 0,2.
+    par = fortlopende(u(6), "0.59", "0.60", "0.58", "0.58", "0.45")
+    assert arsak(par, u(10)) is Arsak.FOLG_MED
+    assert f(par, u(10)) == (
+        "Lusetallene har falt de siste ukene, men grensen settes ned til 0,2 i uke 16. "
+        "Fortsetter trenden, kan anlegget passere grensen da."
+    )
+    assert o(par, u(10)).endswith(" 0,5 til og med uke 15 og 0,2 fra uke 16. Trenden når grensen i uke 16.")
+
+
+def test_grensen_settes_ned_i_nord():
+    par = fortlopende(u(16), "0.30", "0.29", "0.28", "0.27", "0.26")
+    assert arsak(par, u(20), NORD) is Arsak.VARSEL
+    assert f(par, u(20), NORD) == (
+        "Lusetallene har falt de siste ukene, men grensen settes ned til 0,2 i uke 21. "
+        "Fortsetter trenden, passerer anlegget grensen da."
+    )
+
+
+def test_flat_trend_over_grensen_med_siste_telling_i_uka_for():
+    par = fortlopende(u(30), "0.40", "0.60", "1.50", "0.60", "0.40")
+    assert arsak(par, u(35)) is Arsak.VARSEL
+    assert f(par, u(35)) == (
+        "Lusetallene har ligget stabilt de siste ukene, men trenden ligger fortsatt på eller over "
+        "grensen på 0,5 i uke 36."
+    )
+
+
+def test_aret_er_med_naar_uka_etter_analyseuka_er_i_et_annet_ar():
+    par = fortlopende(u(48, 2025), "0.44", "2.22", "3.63", "0.46", "0.16")
+    assert f(par, u(52, 2025)) == (
+        "Lusetallene har falt de siste ukene, men trenden ligger fortsatt på eller over grensen på 0,5 i uke 1, 2026."
     )
 
 
@@ -136,7 +220,43 @@ def test_brudd_med_telling_i_uka_for_bruker_grensen_i_analyseuka():
     )
     assert o(par, u(16)) == (
         "Målte lusetall uke 11–15, 2026: ikke telt, ikke telt, ikke telt, ikke telt og 0,30. "
-        "Siste telling 0,30 i uke 15, som er på eller over grensen på 0,2. Ingen trendlinje."
+        "Siste telling 0,30 i uke 15, som er på eller over grensen på 0,2 i uke 16. "
+        "Grensen er 0,5 til og med uke 15, 0,2 fra uke 16 til og med uke 21 og 0,5 fra uke 22. Ingen trendlinje."
+    )
+
+
+def test_brudd_har_uka_grensen_gjelder_bare_naar_den_er_en_annen_enn_i_uka_til_siste_telling():
+    # Grensen settes opp fra 0,2 til 0,5 i analyseuka.
+    assert o([(u(21), "0.60")], u(22)).endswith(
+        " Siste telling 0,60 i uke 21, som er på eller over grensen på 0,5 i uke 22. "
+        "Grensen er 0,2 til og med uke 21 og 0,5 fra uke 22. Ingen trendlinje."
+    )
+    # Grensen er den samme i uke 16 og 17, men endres i grafen.
+    assert o([(u(16), "0.30")], u(17)).endswith(
+        " Siste telling 0,30 i uke 16, som er på eller over grensen på 0,2. "
+        "Grensen er 0,5 til og med uke 15, 0,2 fra uke 16 til og med uke 21 og 0,5 fra uke 22. Ingen trendlinje."
+    )
+
+
+@pytest.mark.parametrize(
+    ("omrade", "a", "setning"),
+    [
+        (SOR, 9, ""),  # grafen slutter i uke 15
+        (SOR, 10, "Grensen er 0,5 til og med uke 15 og 0,2 fra uke 16. "),
+        (SOR, 18, "Grensen er 0,5 til og med uke 15, 0,2 fra uke 16 til og med uke 21 og 0,5 fra uke 22. "),
+        (SOR, 25, "Grensen er 0,2 til og med uke 21 og 0,5 fra uke 22. "),
+        (SOR, 26, ""),  # grafen begynner i uke 22
+        (NORD, 14, ""),
+        (NORD, 15, "Grensen er 0,5 til og med uke 20 og 0,2 fra uke 21. "),
+    ],
+)
+def test_brudd_har_grensen_per_uke_bare_naar_den_endres_i_grafen(omrade, a, setning):
+    par = [(u(a), "0.90")]
+    na = "0,2" if a == 18 else "0,5"
+    assert arsak(par, u(a), omrade) is Arsak.BRUDD_NA
+    assert o(par, u(a), omrade) == (
+        f"Målte lusetall uke {a - 4}–{a}, 2026: ikke telt, ikke telt, ikke telt, ikke telt og 0,90. "
+        f"Siste telling 0,90 i uke {a}, som er på eller over grensen på {na}. {setning}Ingen trendlinje."
     )
 
 
@@ -312,6 +432,46 @@ def test_ingen_kryssing_over_arsskiftet_har_ar_i_ukene_neste_ar():
         "0,02 i uke 5, 2026 og 0,02 i uke 6, 2026. Grensen er 0,5 i alle ukene. "
         "Trenden når ikke grensen innen uke 6, 2026."
     )
+
+
+@pytest.mark.parametrize(
+    ("a", "verdier", "slutt"),
+    [
+        # Trenden er nøyaktig på grensen (0,50) i grafens første uke, eller like under (0,49).
+        (u(40), ("0.50", "0.40", "0.30", "0.20", "0.10"), "Trenden er under grensen fra uke 37 til uke 46."),
+        (u(40), ("0.49", "0.39", "0.29", "0.19", "0.09"), "Trenden når ikke grensen innen uke 46."),
+        # 0,67 i uke 38, 0,55 i uke 40 og 0,49 i uke 41
+        (u(42), ("0.35", "0.40", "1.70", "0.10", "0.20"), "Trenden er under grensen fra uke 41 til uke 48."),
+        # Bare analyseuka er over: 0,46 i uke 12 (grense 0,5) og 0,22 i uke 16 (grense 0,2).
+        (u(16), ("0.40", "0.40", "0.40", "0.40", "0.10"), "Trenden er under grensen fra uke 17 til uke 22."),
+        # 0,31 i uke 12 er over vårgrensen, men den gjelder ikke da. Trenden er 0,12 i uke 16.
+        (u(16), ("0.30", "0.26", "0.22", "0.18", "0.10"), "Trenden når ikke grensen innen uke 22."),
+        # Stigende trend som kommer under fordi grensen settes opp: 0,24 i uke 21 og 0,26 i uke 22.
+        (u(21), ("0.15", "0.17", "0.30", "0.25", "0.19"), "Trenden er under grensen fra uke 22 til uke 27."),
+        # Over årsskiftet
+        (
+            u(51, 2025),
+            ("0.50", "0.40", "0.30", "0.20", "0.10"),
+            "Trenden er under grensen fra uke 48 til uke 5, 2026.",
+        ),
+        (
+            u(2),
+            ("0.50", "0.40", "0.30", "0.20", "0.10"),
+            "Trenden er under grensen fra uke 51, 2025 til uke 8.",
+        ),
+    ],
+)
+def test_gronn_sier_fra_naar_linja_i_grafen_har_vaert_pa_eller_over_grensen(a, verdier, slutt):
+    par = fortlopende(pluss(a, -4), *verdier)
+    assert arsak(par, a) is Arsak.INGEN_KRYSSING
+    assert o(par, a).endswith(f". {slutt}")
+
+
+def test_gronn_med_linja_over_grensen_bare_i_analyseuka_og_siste_telling_i_uka_for():
+    # Trenden er 0,46 i uke 11 og 0,26 i uke 15 (grense 0,5), 0,21 i uke 16 og 0,16 i uke 17 (grense 0,2).
+    par = fortlopende(u(11), "0.40", "0.45", "0.30", "0.55", "0.10")
+    assert arsak(par, u(16)) is Arsak.INGEN_KRYSSING
+    assert o(par, u(16)).endswith(". Trenden er under grensen fra uke 17 til uke 22.")
 
 
 def test_fallende_trend_under_0_skrives_som_0():

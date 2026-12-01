@@ -40,8 +40,19 @@ Fredrik ba meg pushe loggcommiten for Story 2.5, flette PR #14 og fortsette på 
   - Sjekken «Vercel» består.
   - På forhåndsvisningen ga `vercel curl` de samme tekstene for 10560 og 12022 som lokalt, med 16 % og 13 % i usikkerhetsteksten. `backtest.json` er altså med i bygget.
   - 2025 uke 53 gir 422, et ukjent nummer gir 404, og forsiden svarer 200.
+- **Fletting:** Fredrik ba meg flette PR #15 med merge-commit (`2fdf7da`).
+  - Vercel-bygget av `main` lyktes. I produksjon på https://g01-ervik-kristiansen.vercel.app har 10560 og 12022 de samme tekstene, med 16 % og 13 %. 2025 uke 53 gir 422, et ukjent nummer gir 404, og forsiden svarer 200.
+  - Grenen `story/2-7-detaljside-med-statusboks-og-ukestabell` er laget fra `main`, og Story 2.6 er satt til `done` der (`d65bd13`).
+- **Fredriks beslutninger etter flettingen (2026-11-30).** Ingen av dem er bygget ennå.
+  - **Fallende eller flat trend ved varsel og følg med:** to egne setninger. «Retning» er «har falt» eller «har ligget stabilt».
+    - Uendret grense: «Lusetallene har falt de siste ukene, men trenden ligger fortsatt på eller over grensen på 0,5 i uke 36.»
+    - Grensen settes ned: «Lusetallene har falt de siste ukene, men grensen settes ned til 0,2 i uke 16. Fortsetter trenden, passerer anlegget grensen da.» Ved følg med: «… kan anlegget passere grensen da.»
+  - **Brudd nå:** tekstoppsummeringen får grensesetningen bare når grensen endres i grafens uker, for eksempel «Grensen er 0,5 til og med uke 15 og 0,2 fra uke 16.» før «Ingen trendlinje.» Fredrik skrev «Bare nå den endres», som jeg leser som alternativ A.
+  - **Trendlinje på eller over grensen før a + 1:** kryssingsmarkøren (Story 2.8) står på trendlinja i samme uke som statusen og etiketten. Berørte grønne svar får siste setning «Trenden er under grensen fra uke 43 til uke 48.» Teksten ved kryssing er uendret.
+  - **Fanetitler (Story 2.7):** «Marin» på forsiden, «Kårvik – Marin» på detaljsiden, «Anlegg – Marin» mens den laster, og «Fant ikke siden – Marin» på 404.
+- **Presisering av tallene:** 100 er 99 fallende og 1 flat, alle varsel med estimert uke a + 1. 233 er 220 fallende og 13 flate, og i alle settes grensen ned. For trendlinja over grensen talte jeg i reviewen bare analyseuka (91 grønne, 0 i 2026 uke 42). Regnes ukene før med, er det 1 762 grønne (13 i 2026 uke 42) og 1 051 med kryssing (11 i 2026 uke 42). Formuleringen i PR #15 om at ingen av de telte tilfellene er i 2026 uke 42, gjelder for trendlinja bare analyseuka.
 
 ### Åpne punkter
-- Fredrik: avgjør om forklaringen ved varsel og følg med skal ha en egen mal når trenden er fallende eller flat. 100 svar sier «har falt … passerer anlegget grensen» på en grense som ikke endres, og i 233 svar faller grensen til 0,2 uten at teksten sier det. Ingen av dem er i 2026 uke 42 (`deferred-work.md`).
-- Fredrik: avgjør om tekstoppsummeringen ved «Brudd nå» skal ha grensen per uke når den endres i grafen (292 svar, ingen i 2026 uke 42, `deferred-work.md`).
-- Fredrik: avgjør om tekstene skal si noe når trendlinja er på eller over grensen før a + 1 (91 grønne svar der den er det i analyseuka, ingen i 2026 uke 42), sammen med kryssingsmarkøren i Story 2.8 (`deferred-work.md`).
+- Bygg de besluttede tekstene (fallende eller flat trend, brudd nå, grønn med linja over grensen) i `tekster.py`, og rett malene i FR15a, epics og EXPERIENCE.md.
+- Story 2.7: egne fanetitler, også for 404-siden.
+- Story 2.8: tegn kryssingsmarkøren på trendlinja i samme uke som statusen.

@@ -700,9 +700,15 @@ def komma(*verdier: Decimal | None) -> list[str]:
     return [f"{verdi:.2f}".replace(".", ",") for verdi in verdier if verdi is not None]
 
 
-# Uke 18 er i vårperioden i sør, og grafen for uke 18 går inn i vårperioden i nord.
+# Uke 18 er i vårperioden i sør, og grafen for uke 18 går inn i vårperioden i nord. De tre siste ukene
+# har fallende trend over grensen, fallende trend inn i vårperioden og brudd nå der grensen endres i a.
 @pytest.mark.parametrize(
-    "a", [Uke(2026, 42), Uke(2025, 1), Uke(2026, 1), Uke(2026, 18)], ids=lambda a: f"{a.ar}-{a.uke}"
+    "a",
+    [
+        Uke(2026, 42), Uke(2025, 1), Uke(2026, 1), Uke(2026, 18),
+        Uke(2025, 35), Uke(2026, 10), Uke(2026, 16),
+    ],
+    ids=lambda a: f"{a.ar}-{a.uke}",
 )
 def test_tekstene_for_alle_anleggene_har_tallene_i_svaret(ekte, a):
     for info, serie in ekte.anlegg:
@@ -714,7 +720,8 @@ def test_tekstene_for_alle_anleggene_har_tallene_i_svaret(ekte, a):
             assert tekst == tekst.strip() and tekst.endswith("."), info
             assert not any(feil in tekst for feil in ("None", "  ", "..", " .", " ,", "Decimal")), (info, tekst)
         # Lusetallene står i samme rekkefølge som i tabellen og grafen, og bare de.
-        t = vurder(serie, omrade_fra_fylke(info.fylke), a).siste_telling
+        vurdering = vurder(serie, omrade_fra_fylke(info.fylke), a)
+        t = vurdering.siste_telling
         siste_telling = [] if t is None or arsak is Arsak.FOR_LITE_DATA else [t.verdi]
         etter = [punkt.trend for punkt in svar.graf.punkter if (punkt.uke.ar, punkt.uke.uke) > (a.ar, a.uke)]
         assert len(etter) == 6, info
@@ -727,15 +734,29 @@ def test_tekstene_for_alle_anleggene_har_tallene_i_svaret(ekte, a):
         uka = {Arsak.BRUDD_NA: a}.get(arsak, svar.estimert_uke and svar.estimert_uke.uke)
         i_uka = [p.grense for p in svar.graf.punkter if uka and (p.uke.ar, p.uke.uke) == (uka.ar, uka.uke)]
         assert len(i_uka) == (arsak in (Arsak.VARSEL, Arsak.FOLG_MED, Arsak.BRUDD_NA)), info
-        assert re.findall(r"grensen på (\d,\d)\b", forklart) == [f"{g}".replace(".", ",") for g in i_uka], info
-        # Grensene i grafen nevnes i rekkefølge, én gang per trinn.
-        if arsak in (Arsak.BRUDD_NA, Arsak.UKJENT_OMRADE):
+        funnet = re.findall(r"(?:grensen på|settes ned til) (\d,\d)\b", forklart)
+        assert funnet == [f"{g}".replace(".", ",") for g in i_uka], info
+        # En trend som ikke stiger, har en egen forklaring på hvorfor den når grensen.
+        stiger_ikke = arsak in (Arsak.VARSEL, Arsak.FOLG_MED) and vurdering.trend.stigning <= 0
+        assert (" de siste ukene, men " in forklart) == stiger_ikke, (info, forklart)
+        punkt = {(p.uke.ar, p.uke.uke): p for p in svar.graf.punkter}
+        settes_ned = stiger_ikke and punkt[uka.ar, uka.uke].trend < punkt[a.ar, a.uke].grense
+        assert ("grensen settes ned til" in forklart) == settes_ned, (info, forklart)
+        # Grensene i grafen nevnes i rekkefølge, én gang per trinn. Ved brudd nå bare når de er flere.
+        grensene = [punkt.grense for punkt in svar.graf.punkter]
+        trinn = [g for i, g in enumerate(grensene) if i == 0 or g != grensene[i - 1]]
+        if arsak is Arsak.UKJENT_OMRADE or (arsak is Arsak.BRUDD_NA and len(trinn) == 1):
             assert "Grensen er 0," not in oppsummert, (info, oppsummert)
         else:
             [setning] = re.findall(r"Grensen er .*?\.", oppsummert)
-            grensene = [punkt.grense for punkt in svar.graf.punkter]
-            trinn = [g for i, g in enumerate(grensene) if i == 0 or g != grensene[i - 1]]
             assert re.findall(r"\d,\d", setning) == [f"{g}".replace(".", ",") for g in trinn], (info, setning)
+        # Grønn sier hvilken uke linja i grafen kom under grensen.
+        gronn = arsak is Arsak.INGEN_KRYSSING
+        over = [p.uke for p in svar.graf.punkter if gronn and p.trend >= p.grense]
+        fra = [pluss(Uke(uke.ar, uke.uke), 1).uke for uke in over[-1:]]
+        funnet = re.findall(r"Trenden er under grensen fra uke (\d+)(?:, \d+)? til uke", oppsummert)
+        assert [int(uke) for uke in funnet] == fra, (info, oppsummert)
+        assert ("Trenden når ikke grensen" in oppsummert) == (gronn and not over), (info, oppsummert)
 
 
 def test_tekstene_for_alle_anleggene_dekker_alle_arsakene_i_varperioden(ekte):
