@@ -1,0 +1,288 @@
+/**
+ * Det detaljsiden viser av et `Detaljsvar`: statusboksen, ukestabellen, usikkerhetsteksten og
+ * reserven, hver for seg og samlet, tegnet til HTML med `renderToStaticMarkup`. Fokus og at
+ * fanetittelen følger med ved navigasjon, krever en nettleser og sjekkes for hånd. Hentingen er i
+ * `hentdetaljer.test.ts`.
+ */
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Arsak, Detaljsvar, Farge, Status, Tabellrad } from '@/api/typer';
+import { DetaljerReserve, Detaljvisning } from '@/components/Detaljer';
+import { Statusboks } from '@/components/Statusboks';
+import { Ukestabell } from '@/components/Ukestabell';
+import { Usikkerhetstekst } from '@/components/Usikkerhetstekst';
+
+const LANGHOLMEN = { lokalitetsnr: 12345, navn: 'Langholmen', kommune: 'Hitra', fylke: 'Trøndelag' };
+
+function lagStatus(
+  farge: Farge,
+  arsak: Arsak,
+  symbol: string,
+  tekst: string,
+  uke_tekst: string | null = null,
+): Status {
+  return { farge, arsak, symbol, tekst, uke_tekst, forklaring: 'Forklaringen fra API-et.' };
+}
+
+function lagSvar(status: Status, resten: Partial<Detaljsvar> = {}): Detaljsvar {
+  return {
+    kilde: 'innebygd',
+    anlegg: LANGHOLMEN,
+    analyseuke: { ar: 2026, uke: 34 },
+    status,
+    estimert_uke: null,
+    tabell: [],
+    graf: { punkter: [], kryssing: null },
+    tekstoppsummering: 'Tekstoppsummeringen.',
+    usikkerhetstekst: 'Usikkerhetsteksten.',
+    ...resten,
+  };
+}
+
+/** Teksten i HTML-en, med ett mellomrom mellom elementene. */
+function synlig(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Teksten i live-elementet. Feiler når det ikke er nøyaktig ett. */
+function live(html: string): string {
+  const treff = [...html.matchAll(/<(\w+)[^>]*\saria-live="polite"[^>]*>(.*?)<\/\1>/g)];
+  expect(treff).toHaveLength(1);
+  return treff[0]?.[2] ?? '';
+}
+
+/** Klassene på det første elementet med navnet `element`. */
+function klasser(html: string, element: string): string[] {
+  return new RegExp(`<${element}[^>]*class="([^"]*)"`).exec(html)?.[1]?.split(' ') ?? [];
+}
+
+const FOLG_MED = lagStatus('gul', 'folg_med', '!', 'Følg med: grensen kan nås om 4 uker', '(uke 38)');
+const VARSEL = lagStatus('rod', 'varsel', '✕', 'Varsel: grensen nås om 2 uker', '(uke 16)');
+const BRUDD = lagStatus('rod', 'brudd_na', '✕', 'Brudd nå');
+const GRONN = lagStatus('gronn', 'ingen_kryssing', '✓', 'Ingen kryssing ventet innen 6 uker');
+const LITE_DATA = lagStatus('gra', 'for_lite_data', '–', 'For lite data');
+const INGEN_NY = lagStatus('gra', 'ingen_ny_telling', '–', 'Ingen ny telling siden uke 40');
+const UKJENT = lagStatus('gra', 'ukjent_omrade', '?', 'Ukjent område: grensen kan ikke bestemmes');
+
+describe('statusboksen', () => {
+  it.each([
+    ['T5', FOLG_MED, '! Følg med: grensen kan nås om 4 uker (uke 38)', 'yellow'],
+    ['T6', VARSEL, '✕ Varsel: grensen nås om 2 uker (uke 16)', 'red'],
+    ['T11', BRUDD, '✕ Brudd nå', 'red'],
+    ['grønn', GRONN, '✓ Ingen kryssing ventet innen 6 uker', 'green'],
+    ['for lite data', LITE_DATA, '– For lite data', 'grey'],
+    ['ingen ny telling', INGEN_NY, '– Ingen ny telling siden uke 40', 'grey'],
+    ['ukjent område', UKJENT, '? Ukjent område: grensen kan ikke bestemmes', 'grey'],
+  ])('%s: viser innholdet i rekkefølge, uendret og i riktig farge', (_navn, status, statustekst, farge) => {
+    const html = renderToStaticMarkup(<Statusboks svar={lagSvar(status)} />);
+    expect(synlig(html)).toBe(
+      'Status Langholmen Lokalitetsnr. 12345 · Hitra, Trøndelag Prognose regnet fra uke 34, 2026 ' +
+        `${statustekst} Forklaringen fra API-et.`,
+    );
+    const boks = klasser(html, 'section');
+    expect(boks).toContain('border-2');
+    expect(boks).toContain(`border-status-${farge}-border`);
+    expect(boks).toContain(`bg-status-${farge}-fill`);
+    expect(boks).toContain(`text-status-${farge}-on-fill`);
+    expect(boks.includes('border-dashed')).toBe(farge === 'grey');
+    const sirkel = klasser(html, 'span');
+    expect(sirkel).toContain(`text-status-${farge}-symbol`);
+    expect(sirkel).toContain('bg-surface');
+    expect(sirkel.includes('border-2')).toBe(farge === 'yellow' || farge === 'grey');
+    expect(sirkel.includes('border-dashed')).toBe(farge === 'grey');
+  });
+
+  it('bare statusteksten er live, og uten mellomrom til slutt når uka mangler', () => {
+    expect(live(renderToStaticMarkup(<Statusboks svar={lagSvar(VARSEL)} />))).toBe(
+      'Varsel: grensen nås om 2 uker (uke 16)',
+    );
+    expect(live(renderToStaticMarkup(<Statusboks svar={lagSvar(BRUDD)} />))).toBe('Brudd nå');
+    for (const svar of [null, lagSvar(VARSEL)]) {
+      const html = renderToStaticMarkup(<Statusboks svar={svar} />);
+      expect(html.match(/aria-live|role="(status|alert|log)"|<output/g)).toEqual(['aria-live']);
+    }
+  });
+
+  it('symbolet er skjult for skjermleser', () => {
+    const html = renderToStaticMarkup(<Statusboks svar={lagSvar(VARSEL)} />);
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*>✕<\/span>/);
+  });
+
+  it('er en region med navnet «Status»', () => {
+    const html = renderToStaticMarkup(<Statusboks svar={lagSvar(VARSEL)} />);
+    const id = /<section aria-labelledby="([^"]+)"/.exec(html)?.[1];
+    expect(id).toBeDefined();
+    expect(html).toContain(`<h2 id="${id}" class="sr-only">Status</h2>`);
+  });
+
+  it('har ingen interaktive elementer', () => {
+    const html = renderToStaticMarkup(<Statusboks svar={lagSvar(VARSEL)} />);
+    expect(html).not.toMatch(/<(a|button|input|select|textarea)\b|tabindex/i);
+  });
+
+  it('viser det som finnes av navn og sted', () => {
+    const uten = { lokalitetsnr: 3877, navn: null, kommune: null, fylke: null };
+    expect(synlig(renderToStaticMarkup(<Statusboks svar={lagSvar(UKJENT, { anlegg: uten })} />))).toBe(
+      'Status Uten navn Lokalitetsnr. 3877 Prognose regnet fra uke 34, 2026 ' +
+        '? Ukjent område: grensen kan ikke bestemmes Forklaringen fra API-et.',
+    );
+    const bareNavn = { ...uten, lokalitetsnr: null, navn: 'egne_tall.csv' };
+    expect(synlig(renderToStaticMarkup(<Statusboks svar={lagSvar(GRONN, { anlegg: bareNavn })} />))).toContain(
+      'Status egne_tall.csv Prognose regnet fra',
+    );
+  });
+
+  it('har lastetilstanden uten statusfarge, stipling og symbol, med live-elementet tomt', () => {
+    const html = renderToStaticMarkup(<Statusboks svar={null} />);
+    expect(synlig(html)).toBe('Status Regner ut prognose …');
+    expect(live(html)).toBe('');
+    const boks = klasser(html, 'section');
+    expect(boks).toContain('border');
+    expect(boks).toContain('border-border');
+    expect(boks).toContain('bg-surface');
+    expect(html).not.toMatch(/dashed|bg-status|border-status|text-status-(red|yellow|green|grey)|aria-hidden|animate/);
+  });
+});
+
+describe('ukestabellen', () => {
+  const rader: Tabellrad[] = [
+    { uke: { ar: 2025, uke: 52 }, verdi: 0.2, siste_telling: false },
+    { uke: { ar: 2026, uke: 1 }, verdi: null, siste_telling: false },
+    { uke: { ar: 2026, uke: 2 }, verdi: 0, siste_telling: false },
+    { uke: { ar: 2026, uke: 3 }, verdi: 0.36, siste_telling: true },
+    { uke: { ar: 2026, uke: 4 }, verdi: null, siste_telling: false },
+  ];
+
+  /** Cellene per rad, også overskriftsraden. */
+  function celler(html: string): string[][] {
+    return [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, rad]) =>
+      [...(rad ?? '').matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g)].map(([, celle]) => synlig(celle ?? '')),
+    );
+  }
+
+  it('viser ukene i rekkefølgen fra API-et, med tall, «Ikke telt» og «Siste telling»', () => {
+    expect(celler(renderToStaticMarkup(<Ukestabell rader={rader} arsak="varsel" />))).toEqual([
+      ['Uke', 'Voksne hunnlus', 'Merknad'],
+      ['uke 52, 2025', '0,20', ''],
+      ['uke 1, 2026', '–', '– Ikke telt'],
+      ['uke 2, 2026', '0,00', ''],
+      ['uke 3, 2026', '0,36', 'Siste telling'],
+      ['uke 4, 2026', '–', '– Ikke telt'],
+    ]);
+  });
+
+  it.each<[Arsak, string]>([
+    ['varsel', 'De siste 5 ukene'],
+    ['brudd_na', 'De siste 5 ukene'],
+    ['folg_med', 'De siste 5 ukene'],
+    ['ingen_kryssing', 'De siste 5 ukene'],
+    ['for_lite_data', 'De siste 5 ukene'],
+    ['ukjent_omrade', 'De siste 5 ukene'],
+    ['ingen_ny_telling', 'De 5 ukene før analyseuka'],
+  ])('ved %s er overskriften «%s», og den navngir tabellen', (arsak, overskrift) => {
+    const html = renderToStaticMarkup(<Ukestabell rader={rader} arsak={arsak} />);
+    const treff = /<h2 id="([^"]+)"[^>]*>(.*?)<\/h2>/.exec(html);
+    expect(treff?.[2]).toBe(overskrift);
+    expect(html).toContain(`<table aria-labelledby="${treff?.[1]}"`);
+  });
+
+  it('har kolonne- og radoverskrifter og høyrejusterte tall med tabulære sifre', () => {
+    const html = renderToStaticMarkup(<Ukestabell rader={rader} arsak="varsel" />);
+    expect(html.match(/<th scope="col"/g)).toHaveLength(3);
+    expect(html.match(/<th scope="row"/g)).toHaveLength(5);
+    const tall = [...html.matchAll(/<td class="([^"]*)">(?:\d,\d\d|–)<\/td>/g)].map(([, klasse]) => klasse?.split(' '));
+    expect(tall).toHaveLength(5);
+    for (const klasse of tall) {
+      expect(klasse).toContain('text-right');
+      expect(klasse).toContain('tabular-nums');
+    }
+  });
+
+  it('merket «– Ikke telt» er grått og lite, og symbolet er skjult for skjermleser', () => {
+    const html = renderToStaticMarkup(<Ukestabell rader={rader} arsak="varsel" />);
+    expect(html).toMatch(/<span aria-hidden="true" class="text-status-grey-symbol">–<\/span>Ikke telt/);
+    expect(html).toContain('text-pill-xs');
+    expect(html).not.toMatch(/status-(red|yellow|green)/);
+  });
+});
+
+describe('usikkerhetsteksten', () => {
+  it('viser teksten fra API-et uendret, med en strek over', () => {
+    const html = renderToStaticMarkup(<Usikkerhetstekst tekst="Prognosen er ikke en garanti. 16 % av bruddene." />);
+    expect(synlig(html)).toBe('Prognosen er ikke en garanti. 16 % av bruddene.');
+    expect(klasser(html, 'p')).toContain('border-t');
+  });
+});
+
+describe('hele siden', () => {
+  const rader: Tabellrad[] = [{ uke: { ar: 2026, uke: 33 }, verdi: 0.1, siste_telling: true }];
+  const provIgjen = vi.fn();
+
+  function tegn(egenskaper: { anlegg?: Detaljsvar['anlegg'] | null; svar?: Detaljsvar; feilet?: boolean }): string {
+    const { anlegg = null, svar = null, feilet = false } = egenskaper;
+    return renderToStaticMarkup(
+      <Detaljvisning anlegg={anlegg} svar={svar} feilet={feilet} provIgjen={provIgjen} />,
+    );
+  }
+
+  it('viser tittelen «Anlegg» og lastetilstanden før anlegget er hentet, uten egen fanetittel', () => {
+    const html = tegn({});
+    expect(synlig(html)).toBe('Anlegg Status Regner ut prognose …');
+    expect(html).not.toContain('<title>');
+  });
+
+  it('viser navnet, stedslinja og fanetittelen mens prognosen hentes', () => {
+    const html = tegn({ anlegg: LANGHOLMEN });
+    expect(html).toMatch(/<h1[^>]*>Langholmen<\/h1>/);
+    expect(html).toContain('<title>Langholmen – Marin</title>');
+    expect(synlig(html)).toBe(
+      'Langholmen – Marin Langholmen Lokalitetsnr. 12345 · Hitra, Trøndelag Status Regner ut prognose …',
+    );
+    expect(html).not.toContain('<table');
+  });
+
+  it('viser tittelen, boksen, tabellen og usikkerhetsteksten i rekkefølge', () => {
+    const html = tegn({ anlegg: LANGHOLMEN, svar: lagSvar(VARSEL, { tabell: rader }) });
+    const plass = ['<h1', '<section', '<table', 'Usikkerhetsteksten.'].map((del) => html.indexOf(del));
+    expect(plass).not.toContain(-1);
+    expect(plass).toEqual([...plass].sort((a, b) => a - b));
+    expect(html).toContain('De siste 5 ukene');
+    expect(html).not.toContain('<button');
+  });
+
+  it('bruker årsaken fra svaret i overskriften over tabellen', () => {
+    expect(tegn({ anlegg: LANGHOLMEN, svar: lagSvar(INGEN_NY, { tabell: rader }) })).toContain(
+      'De 5 ukene før analyseuka',
+    );
+  });
+
+  it.each([
+    ['uten anlegget', null, 'Anlegg'],
+    ['med anlegget', LANGHOLMEN, 'Langholmen'],
+  ])('ved feil %s vises meldingen og «Prøv igjen», uten boks og tabell', (_navn, anlegg, tittel) => {
+    const html = tegn({ anlegg, feilet: true });
+    expect(html).toMatch(new RegExp(`<h1[^>]*>${tittel}</h1>`));
+    expect(html).toMatch(
+      /<p role="status" aria-live="polite"[^>]*>Marin fikk ikke svar fra serveren\. Prøv igjen om litt\.<\/p>/,
+    );
+    expect(html).toMatch(/<button type="button"[^>]*>Prøv igjen<\/button>/);
+    expect(html).not.toMatch(/<section|<table/);
+  });
+
+  it('meldingen står i siden fra start, tom, så den leses opp når den kommer', () => {
+    expect(tegn({})).toMatch(/<p role="status" aria-live="polite"><\/p>/);
+  });
+});
+
+describe('reserven', () => {
+  it('er tittelen «Anlegg» og lastetilstanden, uten live-element', () => {
+    const html = renderToStaticMarkup(<DetaljerReserve />);
+    expect(synlig(html)).toBe('Anlegg Regner ut prognose …');
+    expect(html).toMatch(/<h1[^>]*>Anlegg<\/h1>/);
+    expect(html).not.toMatch(/aria-live|role="status"/);
+  });
+});

@@ -1,6 +1,6 @@
 /**
  * Den eneste veien til API-et (AD-3). Alle kall går gjennom `hentJson`, og ingen kode utenfor
- * `src/api/` bruker `fetch`. Kallene per rute lages i Story 2.4, 2.7 og 2.9.
+ * `src/api/` bruker `fetch`. Kallene per rute står i egne filer ved siden av denne.
  */
 
 /**
@@ -40,6 +40,14 @@ export async function hentJson<T>(sti: string, signal?: AbortSignal): Promise<T>
     return (await svar.json()) as T;
   }
   throw new ApiFeil(svar.status, await lesDetail(svar));
+}
+
+/**
+ * Om feilen kommer av at kallet med `signal` er avbrutt. Et avbrutt kall er ikke lenger aktuelt
+ * og skal ikke vises, uansett hvilken feil det ga.
+ */
+export function erAvbrutt(feil: unknown, signal: AbortSignal): boolean {
+  return signal.aborted || (feil instanceof DOMException && feil.name === 'AbortError');
 }
 
 /** Teksten i `detail` når kroppen er JSON med `detail` som streng, ellers `null`. */

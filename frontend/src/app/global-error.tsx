@@ -22,7 +22,7 @@ export default function GlobalFeil({ retry }: { error: unknown; retry: () => voi
           <h1 className="text-title-mobile desktop:text-title">{tekster.feilside.overskrift}</h1>
           <div className="mt-heading-gap flex flex-wrap items-center gap-x-topbar-gap gap-y-heading-gap">
             <button type="button" onClick={() => retry()} className={primarknapp}>
-              {tekster.feilside.provIgjen}
+              {tekster.feil.provIgjen}
             </button>
             {/* Trykkflaten er minst `target-min` høy på mobil og `target-min-inline` på desktop (DESIGN.md). */}
             <a href="/" className="inline-flex items-center min-h-target-min desktop:min-h-target-min-inline">

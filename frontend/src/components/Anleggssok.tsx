@@ -61,7 +61,7 @@ export function Anleggssok() {
   if (utfall?.type === 'ingen') {
     melding = tekster.sok.ingenTreff(utfall.sok);
   } else if (utfall?.type === 'feil') {
-    melding = tekster.sok.feil;
+    melding = tekster.feil.ikkeSvar;
   }
 
   return (

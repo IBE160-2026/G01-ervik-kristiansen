@@ -18,14 +18,17 @@ const ENDELSER = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.css', '.svg'];
 
 /**
  * Treff som er lov likevel, skrevet slik de står i fila. Hvert treff dekker også variantene,
- * som `desktop:font-[600]`. Senere unntak, som `border-2` eller nullverdier, legges inn her som
- * egne strenger med begrunnelse, ikke som nye tokens.
+ * som `desktop:font-[600]`. Senere unntak, som nullverdier, legges inn her som egne strenger med
+ * begrunnelse, ikke som nye tokens.
  */
 const TILLATT: readonly string[] = [
   // Vekt 600 uten egen typografirolle: navnet i treflisten (`hit-list-row`, `body` vekt 600) og
   // etiketten over søkefeltet på forsiden. `--*: initial` fjerner fontvektene til Tailwind, og
   // DESIGN.md har ingen vekttokens, så vekten skrives som egen verdi (Story 2.4).
   'font-[600]',
+  // Kanten på 2px på statusboksen og på den gule og den grå symbolsirkelen (`status-box-*` og
+  // `status-symbol-badge`). DESIGN.md har ingen tokens for kantbredder (Story 2.7).
+  'border-2',
 ];
 
 /** Fontnavnene i `--font-sans`, uten anførselstegn, for eksempel `Segoe UI` og `Arial`. */
@@ -142,7 +145,7 @@ describe('mønstrene', () => {
     'width: 0.5px',
     'gap: 1rem',
     'letter-spacing: 0.5em',
-    'border-2',
+    'border-4',
     'border-t-2',
     'border-x-2',
     'outline-2',
@@ -189,6 +192,7 @@ describe('mønstrene', () => {
     '«uke 42, 2026»',
     'text-body font-[600]',
     'desktop:font-[600]',
+    'border-2 border-dashed border-status-grey-border',
   ])('godtar %s', (tekst) => {
     expect(finnEgneVerdier(tekst, FONTER)).toEqual([]);
   });

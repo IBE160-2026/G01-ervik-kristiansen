@@ -2,7 +2,7 @@
  * Tekstformat for lusetall og uker (AD-6, NFR5), som `format_lus` og `format_uke` i
  * `backend/src/marin/kjerne/formatering.py`. Begge testes mot vektorene i
  * `backend/tests/data/format.json`. Grenser og uker i statustekster skriver kjernen selv.
- * Linja under navnet i treflisten lages med `formatTreffMeta`.
+ * Navnet og stedslinja i treflisten og på detaljsiden lages med `formatNavn` og `formatSted`.
  */
 import type { AnleggInfo, Uke } from '@/api/typer';
 import { tekster } from '@/tekster';
@@ -22,13 +22,18 @@ export function formatUke(uke: Uke): string {
   return `uke ${uke.uke}, ${uke.ar}`;
 }
 
+/** Anleggsnavnet, eller «Uten navn» når anlegget ikke har navn. */
+export function formatNavn(anlegg: Pick<AnleggInfo, 'navn'>): string {
+  return anlegg.navn === null || anlegg.navn === '' ? tekster.anlegg.utenNavn : anlegg.navn;
+}
+
 /**
- * Lokalitetsnummer og sted for en rad i treflisten, for eksempel
- * «Lokalitetsnr. 12345 · Hitra, Trøndelag». Mangler kommune eller fylke, står bare det som
- * finnes, og mangler begge, står bare nummeret. Treflisten viser bare anlegg med nummer.
+ * Stedslinja: lokalitetsnummer, kommune og fylke, for eksempel
+ * «Lokalitetsnr. 12345 · Hitra, Trøndelag». Bare det som finnes, er med, og mangler alt, er linja
+ * en tom tekst.
  */
-export function formatTreffMeta(anlegg: Pick<AnleggInfo, 'kommune' | 'fylke'> & { lokalitetsnr: number }): string {
-  const nummer = `${tekster.treff.lokalitetsnr} ${anlegg.lokalitetsnr}`;
+export function formatSted(anlegg: Pick<AnleggInfo, 'lokalitetsnr' | 'kommune' | 'fylke'>): string {
+  const nummer = anlegg.lokalitetsnr === null ? '' : `${tekster.anlegg.lokalitetsnr} ${anlegg.lokalitetsnr}`;
   const sted = [anlegg.kommune, anlegg.fylke].filter((del) => del !== null && del !== '').join(', ');
-  return sted === '' ? nummer : `${nummer} · ${sted}`;
+  return [nummer, sted].filter((del) => del !== '').join(' · ');
 }
