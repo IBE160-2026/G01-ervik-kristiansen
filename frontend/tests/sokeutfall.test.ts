@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { ApiFeil } from '@/api/klient';
 import type { AnleggInfo } from '@/api/typer';
 import { utfallAvFeil, utfallAvSvar, visbareTreff } from '@/lib/sokeutfall';
 
@@ -51,24 +50,11 @@ describe('utfallAvSvar', () => {
 });
 
 describe('utfallAvFeil', () => {
-  it('gir ingenting for AbortError', () => {
-    expect(utfallAvFeil(new DOMException('Avbrutt', 'AbortError'), aktivtSignal())).toBeNull();
+  it('gir ingenting når signalet er avbrutt', () => {
+    expect(utfallAvFeil(avbruttSignal())).toBeNull();
   });
 
-  it('gir ingenting når signalet er avbrutt, også for en annen feil', () => {
-    expect(utfallAvFeil(new TypeError('fetch failed'), avbruttSignal())).toBeNull();
-    expect(utfallAvFeil(new ApiFeil(500, null), avbruttSignal())).toBeNull();
-  });
-
-  it('gir den generelle feilen for en nettverksfeil (TypeError)', () => {
-    expect(utfallAvFeil(new TypeError('fetch failed'), aktivtSignal())).toEqual({ type: 'feil' });
-  });
-
-  it('gir den generelle feilen for ApiFeil 500', () => {
-    expect(utfallAvFeil(new ApiFeil(500, null), aktivtSignal())).toEqual({ type: 'feil' });
-  });
-
-  it('gir den generelle feilen for en annen DOMException', () => {
-    expect(utfallAvFeil(new DOMException('Tidsavbrudd', 'TimeoutError'), aktivtSignal())).toEqual({ type: 'feil' });
+  it('gir den generelle feilen når signalet ikke er avbrutt, også når tiden er ute', () => {
+    expect(utfallAvFeil(aktivtSignal())).toEqual({ type: 'feil' });
   });
 });

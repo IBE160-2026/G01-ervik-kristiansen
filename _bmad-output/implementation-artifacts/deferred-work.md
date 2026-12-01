@@ -58,3 +58,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-forklarende-tekster-fra-kjernen.md`
   summary: Fredrik må avgjøre om forklaringen og tekstoppsummeringen skal si noe når trendlinja i grafen er på eller over grensen før a + 1, sammen med kryssingsmarkøren i Story 2.8.
   evidence: Blind Hunter og Edge Case Hunter i review av Story 2.6 (B6, E7, E8). I 91 grønne svar er trenden på eller over grensen i analyseuka selv, for eksempel 10110 i 2026 uke 16, mens teksten sier «holder anlegget seg under grensen» og «Trenden når ikke grensen innen uke X». R2 teller fra a + 1, så statusen er riktig. Det samme gjelder kryssing i a + 1 når t = a − 1. Se også oppføringen fra Story 2.5 om kryssingsmarkøren.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-detaljside-med-statusboks-og-ukestabell.md`
+  summary: Kallene til API-et har ingen tidsgrense, så siden viser «Regner ut prognose …» til nettleseren selv gir opp.
+  evidence: Blind Hunter og Edge Case Hunter i review av Story 2.7 (B2, E4). Alvor: medium. Gjelder alle kall gjennom `hentJson`, også søket fra 2.4. Fredrik må avgjøre hvor lenge Kari skal vente før meldingen kommer. Løst 2026-12-01: 20 sekunder per kall i `hentJson`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-detaljside-med-statusboks-og-ukestabell.md`
+  summary: Om en `AbortError` som siden ikke har utløst selv, kan gi evig lasting i Firefox eller Safari.
+  evidence: Blind Hunter og Edge Case Hunter i review av Story 2.7 (B1, E3). Alvor hvis sant: medium, ikke verifisert. I Chrome gir `window.stop()` `TypeError`, som gir meldingen og «Prøv igjen». Avgjøres ved å stoppe lastingen i Firefox og Safari mens prognosen hentes. Stemmer det, er `signal.aborted` alene nok i `erAvbrutt`. Løst 2026-12-01: bare `signal.aborted` avgjør, så en slik feil gir meldingen.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-detaljside-med-statusboks-og-ukestabell.md`
+  summary: At fokus flyttes til tittelen ved «Prøv igjen», er ikke testet automatisk.
+  evidence: Verification Gap i review av Story 2.7 (V6): å fjerne `tittel.current?.focus()` gir ingen feil i `npm test`. Det krever et DOM-miljø som jsdom, og nye pakker var utelukket i storyen. Sjekket i Chrome.

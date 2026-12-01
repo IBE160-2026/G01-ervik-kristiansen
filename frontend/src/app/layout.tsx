@@ -1,18 +1,17 @@
-import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { tekster } from '@/tekster';
 
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: tekster.appnavn,
-};
-
 /**
  * Rotlayouten: norsk språk, og grunnreglene for font, farger, lenker og fokus fra `globals.css`.
  * Under innholdet på alle sider står kildehenvisningen «Data levert av BarentsWatch», som
  * BarentsWatch-vilkårene krever (beslutning 2026-11-27 i Story 2.4).
+ *
+ * Hver side har sitt eget `<title>`, og `metadata` har ingen tittel. Next setter inn tittelen fra
+ * `metadata` på et eget tidspunkt, noen ganger etter at detaljsiden har satt navnet på anlegget,
+ * og da blir den stående. React lar det nyeste `<title>` gjelde og fjerner det igjen med siden.
  */
 export default function RotLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (

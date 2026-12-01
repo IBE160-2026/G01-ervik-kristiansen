@@ -1,19 +1,32 @@
+/** Navnet på appen. Står også i fanetitlene. */
+const APPNAVN = 'Marin';
+
 /**
  * Faste tekster i grensesnittet (AD-2). Tekster som avhenger av data eller regelutfall,
  * lager kjernen, og frontend viser dem uendret fra API-et.
  */
 export const tekster = {
   /** Navnet på appen, brukt i `<title>`, som logo i toppfeltet og som skjult `h1` på forsiden. */
-  appnavn: 'Marin',
+  appnavn: APPNAVN,
+  /**
+   * Fanetittelen på sidene utenom forsiden, for eksempel «Kårvik – Marin». Forsiden har bare
+   * appnavnet (beslutning 2026-11-30).
+   */
+  fanetittel: (side: string) => `${side} – ${APPNAVN}`,
+  /** Feilmeldingen ved søk og på detaljsiden, og knappen der og på feilsiden. */
+  feil: {
+    ikkeSvar: 'Marin fikk ikke svar fra serveren. Prøv igjen om litt.',
+    provIgjen: 'Prøv igjen',
+  },
   /** 404-siden for stier som ikke finnes (`app/not-found.tsx`, `out/404.html` i bygget). */
   ikkeFunnet: {
+    fanetittel: 'Fant ikke siden',
     overskrift: 'Fant ikke siden.',
     tilForsiden: 'Gå til forsiden',
   },
   /** Feilsiden når appen krasjer i nettleseren (`app/global-error.tsx`). */
   feilside: {
     overskrift: 'Noe gikk galt.',
-    provIgjen: 'Prøv igjen',
     tilForsiden: 'Gå til forsiden',
   },
   /** Toppfeltet på alle sider utenom forsiden (`components/Toppfelt.tsx`). */
@@ -45,12 +58,31 @@ export const tekster = {
     knapp: 'Søk',
     ingenTreff: (sok: string) =>
       `Fant ingen anlegg som passer «${sok}». Søk på lokalitetsnavn eller lokalitetsnummer.`,
-    feil: 'Marin fikk ikke svar fra serveren. Prøv igjen om litt.',
   },
-  /** Radene i treflisten (`components/Treffliste.tsx`, `formatTreffMeta` i `lib/format.ts`). */
-  treff: {
+  /** Navnet og stedslinja i treflisten og på detaljsiden (`formatNavn` og `formatSted` i `lib/format.ts`). */
+  anlegg: {
     utenNavn: 'Uten navn',
     lokalitetsnr: 'Lokalitetsnr.',
+  },
+  /** Detaljsiden `/anlegg/` (`components/Detaljer.tsx`). Tittelen står til anlegget er hentet. */
+  detaljside: {
+    tittelLaster: 'Anlegg',
+  },
+  /** Statusboksen (`components/Statusboks.tsx`). Statusteksten og forklaringen kommer fra API-et. */
+  statusboks: {
+    navn: 'Status',
+    laster: 'Regner ut prognose …',
+    regnetFra: (uke: string) => `Prognose regnet fra ${uke}`,
+  },
+  /** Ukestabellen (`components/Ukestabell.tsx`). Ved «ingen ny telling» er overskriften en annen. */
+  ukestabell: {
+    overskrift: 'De siste 5 ukene',
+    overskriftIngenNyTelling: 'De 5 ukene før analyseuka',
+    uke: 'Uke',
+    lusetall: 'Voksne hunnlus',
+    merknad: 'Merknad',
+    sisteTelling: 'Siste telling',
+    ikkeTelt: { symbol: '–', merkelapp: 'Ikke telt' },
   },
   /** Bunnteksten på alle sider (`app/layout.tsx`), som BarentsWatch-vilkårene krever. */
   kildehenvisning: {

@@ -17,6 +17,7 @@ const OVERSKRIFT =
 export default function Forside() {
   return (
     <>
+      <title>{tekster.appnavn}</title>
       <Toppfelt forside />
       <main className="mx-auto max-w-content-max-width px-page-x-mobile pt-page-top-mobile pb-page-bottom-mobile desktop:px-page-x desktop:pt-page-top desktop:pb-page-bottom">
         <h1 className="sr-only">{tekster.appnavn}</h1>

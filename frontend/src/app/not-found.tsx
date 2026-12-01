@@ -12,6 +12,7 @@ import { tekster } from '@/tekster';
 export default function IkkeFunnet() {
   return (
     <>
+      <title>{tekster.fanetittel(tekster.ikkeFunnet.fanetittel)}</title>
       <Toppfelt />
       <main className="mx-auto max-w-content-max-width px-page-x-mobile pt-page-top-mobile pb-page-bottom-mobile desktop:px-page-x desktop:pt-page-top desktop:pb-page-bottom">
         <h1 className="text-title-mobile desktop:text-title">{tekster.ikkeFunnet.overskrift}</h1>

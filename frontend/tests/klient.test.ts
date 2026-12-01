@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiFeil, apiBase, hentJson } from '../src/api/klient';
+import { ApiFeil, apiBase, hentJson, TIDSGRENSE_MS } from '../src/api/klient';
 
 const STI = '/api/anlegg?q=x';
 
@@ -64,14 +64,14 @@ describe('hentJson ved 2xx', () => {
     const falskFetch = stubFetch(jsonSvar(200, treff));
     await expect(hentJson(STI)).resolves.toEqual(treff);
     expect(falskFetch).toHaveBeenCalledTimes(1);
-    expect(falskFetch).toHaveBeenCalledWith(STI, { signal: undefined });
+    expect(falskFetch).toHaveBeenCalledWith(STI, { signal: expect.any(AbortSignal) });
   });
 
   it('kaller API-et på port 8000 i utvikling', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     const falskFetch = stubFetch(jsonSvar(200, treff));
     await expect(hentJson(STI)).resolves.toEqual(treff);
-    expect(falskFetch).toHaveBeenCalledWith(`http://127.0.0.1:8000${STI}`, { signal: undefined });
+    expect(falskFetch).toHaveBeenCalledWith(`http://127.0.0.1:8000${STI}`, { signal: expect.any(AbortSignal) });
   });
 
   it('gir også JSON-svaret ved andre 2xx-statuser', async () => {
@@ -79,11 +79,11 @@ describe('hentJson ved 2xx', () => {
     await expect(hentJson(STI)).resolves.toEqual({ ok: true });
   });
 
-  it('sender signalet videre til fetch', async () => {
+  it('avbryter fetch med grunnen fra signalet, også når det er avbrutt på forhånd', async () => {
+    const grunn = new Error('grunnen');
     const falskFetch = stubFetch(jsonSvar(200, []));
-    const signal = new AbortController().signal;
-    await hentJson(STI, signal);
-    expect(falskFetch).toHaveBeenCalledWith(STI, { signal });
+    await hentJson(STI, AbortSignal.abort(grunn));
+    expect(falskFetch.mock.calls[0]?.[1]?.signal?.reason).toBe(grunn);
   });
 });
 
@@ -115,6 +115,70 @@ describe('hentJson ved andre statuser', () => {
     const feil = await avvisning(hentJson(STI));
     expect(feil).toBeInstanceOf(ApiFeil);
     expect(feil).toMatchObject({ status, detail: null, message: `API-et svarte ${status}` });
+  });
+});
+
+describe('tidsgrensen', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Som fetch i nettleseren når serveren ikke svarer: venter til signalet avbrytes. */
+  function stubTaus() {
+    const falskFetch = vi.fn<typeof fetch>(
+      (_adresse, init) =>
+        new Promise((_los, avvis) => {
+          init?.signal?.addEventListener('abort', () => avvis(init.signal?.reason));
+        }),
+    );
+    vi.stubGlobal('fetch', falskFetch);
+    return falskFetch;
+  }
+
+  it('er 20 sekunder', () => {
+    expect(TIDSGRENSE_MS).toBe(20_000);
+  });
+
+  it('avbryter et kall uten svar med TimeoutError, men ikke før tiden er ute', async () => {
+    const falskFetch = stubTaus();
+    const { signal } = new AbortController();
+    const lofte = avvisning(hentJson(STI, signal));
+    await vi.advanceTimersByTimeAsync(TIDSGRENSE_MS - 1);
+    expect(falskFetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await lofte).toMatchObject({ name: 'TimeoutError' });
+    expect(signal.aborted).toBe(false);
+  });
+
+  it('gjelder også uten signal, og mens kroppen leses', async () => {
+    const falskFetch = vi.fn<typeof fetch>((_adresse, init) => {
+      const kropp = new ReadableStream({
+        start(strom) {
+          init?.signal?.addEventListener('abort', () => strom.error(init.signal?.reason));
+        },
+      });
+      return Promise.resolve(new Response(kropp, { status: 200 }));
+    });
+    vi.stubGlobal('fetch', falskFetch);
+    const lofte = avvisning(hentJson(STI));
+    await vi.advanceTimersByTimeAsync(TIDSGRENSE_MS);
+    expect(await lofte).toMatchObject({ name: 'TimeoutError' });
+  });
+
+  it.each([
+    ['svar', () => stubFetch(jsonSvar(200, []))],
+    ['feilsvar', () => stubFetch(jsonSvar(500, {}))],
+  ])('klokka og lytteren er borte etter et %s', async (_navn, stub) => {
+    stub();
+    const { signal } = new AbortController();
+    const fjern = vi.spyOn(signal, 'removeEventListener');
+    await hentJson(STI, signal).catch(() => undefined);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fjern).toHaveBeenCalledOnce();
   });
 });
 

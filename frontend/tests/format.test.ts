@@ -1,14 +1,14 @@
 /**
  * `formatLus` og `formatUke` mot de samme vektorene som kjernen (AD-6), i
  * `backend/tests/data/format.json`. Nøkkelen `grense` har ingen motpart i frontend.
- * `formatTreffMeta` har bare frontend, så den testes med egne eksempler.
+ * `formatNavn` og `formatSted` har bare frontend, så de testes med egne eksempler.
  */
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
 // Importen går gjennom aliaset `@/` i vitest.config.ts.
-import { formatLus, formatTreffMeta, formatUke } from '@/lib/format';
+import { formatLus, formatNavn, formatSted, formatUke } from '@/lib/format';
 
 type Vektorer = {
   lus: { verdi: number; tekst: string }[];
@@ -43,17 +43,35 @@ describe('formatUke', () => {
   });
 });
 
-describe('formatTreffMeta', () => {
+describe('formatNavn', () => {
+  it('gir navnet', () => {
+    expect(formatNavn({ navn: 'Kårvik' })).toBe('Kårvik');
+  });
+
+  it.each([null, ''])('gir «Uten navn» når navnet er %j', (navn) => {
+    expect(formatNavn({ navn })).toBe('Uten navn');
+  });
+});
+
+describe('formatSted', () => {
   it.each([
     ['kommune og fylke', 'Hitra', 'Trøndelag', 'Lokalitetsnr. 12345 · Hitra, Trøndelag'],
     ['bare kommune', 'Hitra', null, 'Lokalitetsnr. 12345 · Hitra'],
     ['bare fylke', null, 'Trøndelag', 'Lokalitetsnr. 12345 · Trøndelag'],
     ['verken kommune eller fylke', null, null, 'Lokalitetsnr. 12345'],
   ])('skriver nummeret og %s', (_navn, kommune, fylke, tekst) => {
-    expect(formatTreffMeta({ lokalitetsnr: 12345, kommune, fylke })).toBe(tekst);
+    expect(formatSted({ lokalitetsnr: 12345, kommune, fylke })).toBe(tekst);
   });
 
   it('regner tom tekst som manglende', () => {
-    expect(formatTreffMeta({ lokalitetsnr: 3877, kommune: '', fylke: '' })).toBe('Lokalitetsnr. 3877');
+    expect(formatSted({ lokalitetsnr: 3877, kommune: '', fylke: '' })).toBe('Lokalitetsnr. 3877');
+  });
+
+  it('skriver bare stedet når nummeret mangler', () => {
+    expect(formatSted({ lokalitetsnr: null, kommune: 'Hitra', fylke: 'Trøndelag' })).toBe('Hitra, Trøndelag');
+  });
+
+  it('er tom når alt mangler', () => {
+    expect(formatSted({ lokalitetsnr: null, kommune: null, fylke: null })).toBe('');
   });
 });
