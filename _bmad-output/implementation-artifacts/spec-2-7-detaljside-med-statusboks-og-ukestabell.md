@@ -117,6 +117,7 @@ context:
 
 - 2026-12-01, review (E1, E2, E10): Design Notes sa at `<title>` i en klientkomponent ikke virker, og at `document.title` i en effekt er nok. Det er bare sant når API-et svarer etter at Next har satt inn tittelen fra `metadata`. Design Notes er rettet, og titlene er `<title>` på hver side. Unngått tilstand: fanen blir stående på «Anlegg – Marin», og en tittel blir igjen på forsiden. Den låste delen er ikke endret. Beholdt: alt annet. Etter malen skulle koden vært tilbakestilt og bygget på nytt. Hovedøkten rettet i stedet bare titlene, siden feilen var avgrenset til dem.
 - 2026-12-01, beslutninger fra Fredrik etter reviewen: tidsgrense på alle kall (B2, E4), med lengden valgt av hovedøkten, og skjermleseren skal høre navnet på anlegget (B6). Ført inn i den låste delen. `AbortError` uten eget avbrudd (B1, E3) er rettet i samme endring. Triageloggen under viser dommene før beslutningene.
+- 2026-12-01, Fredrik: EXPERIENCE.md sier at tittelen på detaljsiden er live, etter beslutningen over. Det er det eneste unntaket fra at planleggingsdokumentene ikke endres.
 
 ## Review Triage Log
 

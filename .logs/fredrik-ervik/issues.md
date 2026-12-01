@@ -87,4 +87,4 @@
 - [ ] 2026-12-01 [story-2-7-detaljside-marin](978-2026-12-01-09-48-55-story-2-7-detaljside-marin.md) — Story 2.8: forklaringen ved «ingen ny telling» nevner grafen, som ikke finnes på siden før 2.8
 - [ ] 2026-12-01 [story-2-7-detaljside-marin](978-2026-12-01-09-48-55-story-2-7-detaljside-marin.md) — sjekk detaljsiden på forhåndsvisningen eller i produksjon i en nettleser. Bare svarene fra serveren er kontrollert på Vercel (statuser, fanetitler i HTML-en og API-et)
 - [ ] 2026-12-01 [story-2-7-detaljside-marin](978-2026-12-01-09-48-55-story-2-7-detaljside-marin.md) — prøv detaljsiden med en ekte skjermleser: navnet på anlegget og så statusteksten skal leses opp
-- [ ] 2026-12-01 [story-2-7-detaljside-marin](978-2026-12-01-09-48-55-story-2-7-detaljside-marin.md) — Fredrik: avgjør om EXPERIENCE.md skal si at tittelen på detaljsiden er live. Specen for 2.7 holder planleggingsdokumentene utenfor
+- [x] 2026-12-01 [story-2-7-detaljside-marin](978-2026-12-01-09-48-55-story-2-7-detaljside-marin.md) — Fredrik: avgjør om EXPERIENCE.md skal si at tittelen på detaljsiden er live. Specen for 2.7 holder planleggingsdokumentene utenfor (løst 2026-12-01)
