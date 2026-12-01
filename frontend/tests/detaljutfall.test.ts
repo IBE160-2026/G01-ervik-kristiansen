@@ -37,14 +37,15 @@ describe('detaljfeil', () => {
     expect(detaljfeil(feil, aktiv)).toBe('feil');
   });
 
-  it('AbortError er avbrutt', () => {
-    expect(detaljfeil(new DOMException('Avbrutt', 'AbortError'), aktiv)).toBe('avbrutt');
+  it.each(['TimeoutError', 'AbortError'])('%s er en feil når signalet ikke er avbrutt', (navn) => {
+    expect(detaljfeil(new DOMException('Tiden er ute', navn), aktiv)).toBe('feil');
   });
 
   it.each([
     ['404', new ApiFeil(404, null)],
     ['500', new ApiFeil(500, null)],
     ['nettverksfeil', new TypeError('fetch failed')],
+    ['AbortError', new DOMException('Avbrutt', 'AbortError')],
   ])('%s er avbrutt når signalet er avbrutt', (_navn, feil) => {
     expect(detaljfeil(feil, avbrutt())).toBe('avbrutt');
   });

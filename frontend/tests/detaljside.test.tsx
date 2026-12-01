@@ -273,6 +273,11 @@ describe('hele siden', () => {
     expect(html).not.toMatch(/<section|<table/);
   });
 
+  it('tittelen er live før og etter at navnet er kjent, så skjermlesere hører det', () => {
+    expect(tegn({})).toMatch(/<h1 tabindex="-1" aria-live="polite"[^>]*>Anlegg<\/h1>/i);
+    expect(tegn({ anlegg: LANGHOLMEN })).toMatch(/<h1 tabindex="-1" aria-live="polite"[^>]*>Langholmen<\/h1>/i);
+  });
+
   it('meldingen står i siden fra start, tom, så den leses opp når den kommer', () => {
     expect(tegn({})).toMatch(/<p role="status" aria-live="polite"><\/p>/);
   });

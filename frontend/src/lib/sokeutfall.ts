@@ -2,7 +2,6 @@
  * Utfallet av et søk på forsiden, som rene funksjoner, så logikken kan testes uten React.
  * `Anleggssok` viser utfallet, og `Treffliste` viser treffene.
  */
-import { erAvbrutt } from '@/api/klient';
 import type { AnleggInfo } from '@/api/typer';
 
 /** Et treff som kan vises: treflisten lenker på lokalitetsnummeret. */
@@ -28,10 +27,11 @@ export function utfallAvSvar(svar: readonly AnleggInfo[], sok: string): Utfall {
 /**
  * Utfallet av en feil fra søket, eller `null` når kallet er avbrutt. Et avbrutt kall er
  * erstattet av et nytt søk og skal ikke vises, uansett hvilken feil det ga. Alle andre feil,
- * som `ApiFeil` ved 5xx og `TypeError` ved nettverksfeil, gir den generelle meldingen.
+ * som `ApiFeil` ved 5xx, `TypeError` ved nettverksfeil og `TimeoutError` når tiden er ute, gir
+ * den generelle meldingen.
  */
-export function utfallAvFeil(feil: unknown, signal: AbortSignal): Utfall | null {
-  if (erAvbrutt(feil, signal)) {
+export function utfallAvFeil(signal: AbortSignal): Utfall | null {
+  if (signal.aborted) {
     return null;
   }
   return { type: 'feil' };

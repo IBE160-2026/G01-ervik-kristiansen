@@ -22,13 +22,13 @@ context:
 ## Boundaries & Constraints
 
 **Always:**
-- **Henting:** først `GET /api/anlegg/{nr}`, så prognosen for `standard_analyseuke`, uten forsinkelse. Kallene går gjennom `src/api/` og avbrytes med `AbortController` når siden forlates eller `nr` endres. Avbrutte kall vises ikke. Et annet `nr` viser aldri tall fra det forrige.
+- **Henting:** først `GET /api/anlegg/{nr}`, så prognosen for `standard_analyseuke`, uten forsinkelse. Kallene går gjennom `src/api/` og avbrytes med `AbortController` når siden forlates eller `nr` endres. Avbrutte kall vises ikke. Et annet `nr` viser aldri tall fra det forrige. Alle kall til API-et, også søket, har en tidsgrense på 20 sekunder (beslutning, Fredrik 2026-12-01).
 - **Ukjent nummer:** 404 gir `router.replace('/')`. Mangler `nr`, eller er det noe annet enn sifre, gjelder det samme, uten forespørsel.
 - **Rekkefølge:** én kolonne på maks 760px: tittel (`h1`) med stedslinje, statusboks, ukestabell, usikkerhetstekst. Grafen (2.8) kommer mellom statusboksen og tabellen.
 - **Tittel mens siden laster:** «Anlegg» til anlegget er hentet, så navnet, også mens prognosen hentes. Uten navn: «Uten navn».
 - **Stedslinja:** «Lokalitetsnr. 12345 · Hitra, Trøndelag», under tittelen og i boksen. Bare det som finnes, vises. Er alt tomt, faller linja bort.
 - **Statusboks:** innhold og rekkefølge etter UX-DR5 og DESIGN.md. `symbol`, `tekst`, `uke_tekst` og `forklaring` vises uendret, med mellomrom mellom `tekst` og `uke_tekst`. Stilen velges bare av `farge`. «Prognose regnet fra uke X, ÅÅÅÅ» vises for alle statuser og bruker `Detaljsvar.analyseuke`.
-- **Skjermleser:** boksen er en region med navnet «Status». Bare avsnittet med statusteksten er `aria-live="polite"`. Det samme DOM-elementet står tomt mens siden laster og får teksten når svaret kommer. Symbolet har `aria-hidden`. «Regner ut prognose …» står utenfor elementet.
+- **Skjermleser:** boksen er en region med navnet «Status». I boksen er bare avsnittet med statusteksten `aria-live="polite"`. Tittelen er også live, så skjermleseren leser opp navnet på anlegget når siden åpnes (beslutning, Fredrik 2026-12-01). Det samme DOM-elementet står tomt mens siden laster og får teksten når svaret kommer. Symbolet har `aria-hidden`. «Regner ut prognose …» står utenfor elementet.
 - **Ukestabell:** en `table` med `th scope="col"`, navngitt av overskriften. Radene kommer fra `tabell` i rekkefølgen de har, ukene med `formatUke` og tallene med `formatLus`. Overskriften velges av `arsak`.
 - **Suspense:** reserven er tittelen «Anlegg» og lastetilstanden, uten live-element.
 - **Fanetitler (beslutning, Fredrik 2026-11-30):** «Marin» på forsiden, «Kårvik – Marin» på detaljsiden, «Anlegg – Marin» mens den laster, «Fant ikke siden – Marin» på 404. Tittelen følger også med ved tilbakeknappen og intern navigasjon.
@@ -56,7 +56,7 @@ context:
 | Laster | svaret er ikke kommet | «Regner ut prognose …» på hvit flate med tynn, heltrukken kant | N/A |
 | Ukjent nr | `nr=999999` | Forsiden | 404 |
 | Ugyldig nr | `/anlegg/`, `?nr=`, `?nr=abc` | Forsiden | Ingen forespørsel |
-| Feil på anlegget eller prognosen | 5xx, 422 eller nettverksfeil | «Marin fikk ikke svar fra serveren. Prøv igjen om litt.» og «Prøv igjen» i boksens plass. Meldingen leses opp av skjermleser. Navnet står hvis det er hentet. Ingen tabell | `ApiFeil` eller `TypeError`, ikke avbrudd |
+| Feil på anlegget eller prognosen | 5xx, 422, nettverksfeil eller ikke svar på 20 sekunder | «Marin fikk ikke svar fra serveren. Prøv igjen om litt.» og «Prøv igjen» i boksens plass. Meldingen leses opp av skjermleser. Navnet står hvis det er hentet. Ingen tabell | `ApiFeil`, `TypeError` eller `TimeoutError`, ikke avbrudd |
 
 </frozen-after-approval>
 
@@ -99,7 +99,8 @@ context:
 
 - Hovedøkten bygde selv, etter Fredriks valg. Ingen subagent brukte specen.
 - `formatTreffMeta` heter nå `formatSted`, fordi detaljsiden bruker den samme linja. Navnet skrives med `formatNavn`. `tekster.treff` heter `tekster.anlegg`, og `tekster.sok.feil` er flyttet til `tekster.feil.ikkeSvar`. «Prøv igjen» deles med `global-error.tsx`.
-- `erAvbrutt` i `klient.ts` er trukket ut av `utfallAvFeil`, og brukes av søket og detaljsiden.
+- Et kall er avbrutt bare når `signal.aborted` er sann. Navnet på feilen er ikke nok, for noen nettlesere kan gi `AbortError` når tidsgrensen nås mens kroppen leses.
+- Tidsgrensen er i `hentJson`, med en egen `AbortController`. `AbortSignal.any` mangler i Safari før 17.4, og Next støtter fra 16.4. Et trolig kaldt kall på Vercel tok 2,0 s.
 - `Statusboks` har de samme elementene i samme rekkefølge med og uten svar, så React beholder live-elementet. Overskriften «Status» er en `h2` med `sr-only`, som navngir regionen. Statusteksten er et avsnitt, som i skissen.
 - Radens uke er `th scope="row"`.
 - Hver side har sitt eget `<title>`, og `Detaljvisning` setter inn navnet når anlegget er hentet. Den første løsningen, `metadata` og `document.title` i en effekt, tapte kappløpet mot Next, se endringsloggen. `<head>` har to `title` mens detaljsiden er åpen, og den nyeste står først og gjelder.
@@ -109,11 +110,13 @@ context:
 - Forklaringen ved «ingen ny telling» nevner grafen, som kommer i 2.8.
 - **Verifisert:** `npm test` 225 bestått (138 før), `npx tsc --noEmit` og `npm run build` uten feil, `uv run pytest` 1 028 bestått. `out/anlegg/index.html` og `out/404.html` har de besluttede titlene. HTML-en for fargeforklaringen i `out/index.html` er lik den før uttrekket.
 - **Nettleseren:** Chrome uten vindu mot bygget servert med uvicorn, 265 sjekker, alle OK: de sju statusene i 2026 uke 42, fanetitlene, ukjent og ugyldig nummer, treg prognose med samme live-element, bytte av nummer, feil og ny henting med fokus, 320–1280 px, tekstavstand, 200 % tekst, 400 % zoom og 1280 × 720. Skriptet ligger i scratchpad og er ikke i repoet, som i 2.4. Et eget skript kjørte treflisten, tilbake og direkte lasting 36 ganger, med vanlig og øyeblikkelig API og med 6 ganger tregere CPU: riktig tittel alle gangene.
-- **Mutasjoner:** 20 endringer i en kopi av `frontend/`, én om gangen. Alle ga feil i `npm test`, og den uendrede kopien besto.
+- **Etter beslutningene 2026-12-01:** `npm test` 232 bestått, de 265 sjekkene på nytt uten feil, og 17 nye i Chrome mot en tjener som tier: meldingen kommer etter 20 s når anlegget, prognosen eller søket ikke svarer, og når prognosen stopper midt i kroppen. Tittelen er det samme live-elementet fra «Anlegg» til navnet, også fra treflisten. Ikke prøvd med en ekte skjermleser.
+- **Mutasjoner (før beslutningene):** 20 endringer i en kopi av `frontend/`, én om gangen. Alle ga feil i `npm test`, og den uendrede kopien besto.
 
 ## Spec Change Log
 
 - 2026-12-01, review (E1, E2, E10): Design Notes sa at `<title>` i en klientkomponent ikke virker, og at `document.title` i en effekt er nok. Det er bare sant når API-et svarer etter at Next har satt inn tittelen fra `metadata`. Design Notes er rettet, og titlene er `<title>` på hver side. Unngått tilstand: fanen blir stående på «Anlegg – Marin», og en tittel blir igjen på forsiden. Den låste delen er ikke endret. Beholdt: alt annet. Etter malen skulle koden vært tilbakestilt og bygget på nytt. Hovedøkten rettet i stedet bare titlene, siden feilen var avgrenset til dem.
+- 2026-12-01, beslutninger fra Fredrik etter reviewen: tidsgrense på alle kall (B2, E4), med lengden valgt av hovedøkten, og skjermleseren skal høre navnet på anlegget (B6). Ført inn i den låste delen. `AbortError` uten eget avbrudd (B1, E3) er rettet i samme endring. Triageloggen under viser dommene før beslutningene.
 
 ## Review Triage Log
 

@@ -58,8 +58,8 @@ describe('hentDetaljer', () => {
     const { signal } = new AbortController();
     await expect(hentDetaljer('10560', signal, visAnlegg)).resolves.toEqual(DETALJSVAR);
     expect(falskFetch.mock.calls).toEqual([
-      ['/api/anlegg/10560', { signal }],
-      ['/api/anlegg/10560/prognose?ar=2026&uke=42', { signal }],
+      ['/api/anlegg/10560', { signal: expect.any(AbortSignal) }],
+      ['/api/anlegg/10560/prognose?ar=2026&uke=42', { signal: expect.any(AbortSignal) }],
     ]);
   });
 

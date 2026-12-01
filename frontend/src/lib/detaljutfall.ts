@@ -3,7 +3,7 @@
  * testes. `Detaljer` viser utfallet.
  */
 import { hentAnlegg, hentPrognose } from '@/api/anlegg';
-import { ApiFeil, erAvbrutt } from '@/api/klient';
+import { ApiFeil } from '@/api/klient';
 import type { AnleggInfo, Detaljsvar } from '@/api/typer';
 
 /**
@@ -19,13 +19,14 @@ export function gyldigNr(nr: string | null): string | null {
  *
  * - `avbrutt`: kallet er avbrutt og skal ikke vises.
  * - `ukjent`: 404, anlegget finnes ikke, og siden går til forsiden.
- * - `feil`: alle andre feil, som 5xx, 422 og nettverksfeil. De gir den generelle meldingen.
+ * - `feil`: alle andre feil, som 5xx, 422, nettverksfeil og at tiden er ute. De gir den
+ *   generelle meldingen.
  */
 export type Detaljfeil = 'avbrutt' | 'ukjent' | 'feil';
 
 /** Hva `feil` fra et kall med `signal` betyr for detaljsiden. */
 export function detaljfeil(feil: unknown, signal: AbortSignal): Detaljfeil {
-  if (erAvbrutt(feil, signal)) {
+  if (signal.aborted) {
     return 'avbrutt';
   }
   return feil instanceof ApiFeil && feil.status === 404 ? 'ukjent' : 'feil';

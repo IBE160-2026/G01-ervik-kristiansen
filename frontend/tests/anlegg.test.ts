@@ -24,12 +24,12 @@ function stubFetch(status: number, kropp: unknown) {
 }
 
 describe('hentAnlegg', () => {
-  it('kaller anlegget, sender signalet videre og gir svaret', async () => {
+  it('kaller anlegget og gir svaret', async () => {
     const svar = { anlegg: { lokalitetsnr: 10560 }, analyseuker: [], standard_analyseuke: { ar: 2026, uke: 42 } };
     const falskFetch = stubFetch(200, svar);
     const { signal } = new AbortController();
     await expect(hentAnlegg('10560', signal)).resolves.toEqual(svar);
-    expect(falskFetch).toHaveBeenCalledExactlyOnceWith('/api/anlegg/10560', { signal });
+    expect(falskFetch).toHaveBeenCalledExactlyOnceWith('/api/anlegg/10560', { signal: expect.any(AbortSignal) });
   });
 
   it('gir ApiFeil med 404 når nummeret er ukjent', async () => {
@@ -41,13 +41,25 @@ describe('hentAnlegg', () => {
 });
 
 describe('hentPrognose', () => {
-  it('kaller prognosen for uka, sender signalet videre og gir svaret', async () => {
+  it('kaller prognosen for uka og gir svaret', async () => {
     const svar = { kilde: 'innebygd' };
     const falskFetch = stubFetch(200, svar);
     const { signal } = new AbortController();
     await expect(hentPrognose('10560', { ar: 2025, uke: 7 }, signal)).resolves.toEqual(svar);
-    expect(falskFetch).toHaveBeenCalledExactlyOnceWith('/api/anlegg/10560/prognose?ar=2025&uke=7', { signal });
+    expect(falskFetch).toHaveBeenCalledExactlyOnceWith('/api/anlegg/10560/prognose?ar=2025&uke=7', {
+      signal: expect.any(AbortSignal),
+    });
   });
+});
+
+it.each([
+  ['hentAnlegg', (signal: AbortSignal) => hentAnlegg('10560', signal)],
+  ['hentPrognose', (signal: AbortSignal) => hentPrognose('10560', { ar: 2025, uke: 7 }, signal)],
+])('%s avbrytes med signalet', async (_navn, kall) => {
+  const grunn = new Error('grunnen');
+  const falskFetch = stubFetch(200, {});
+  await kall(AbortSignal.abort(grunn));
+  expect(falskFetch.mock.calls[0]?.[1]?.signal?.reason).toBe(grunn);
 });
 
 it('nummeret kodes, så det ikke kan endre stien', async () => {

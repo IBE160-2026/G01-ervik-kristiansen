@@ -100,7 +100,7 @@ export function Detaljvisning({ anlegg, svar, feilet, provIgjen, tittel }: Visni
   return (
     <>
       {anlegg === null ? null : <title>{tekster.fanetittel(formatNavn(anlegg))}</title>}
-      <Tittel anlegg={svar?.anlegg ?? anlegg} ref={tittel} />
+      <Tittel anlegg={svar?.anlegg ?? anlegg} ref={tittel} live />
       {/* Står i siden fra start, så skjermlesere leser opp meldingen når den kommer. */}
       <p role="status" aria-live="polite" className={feilet ? 'mt-heading-gap' : undefined}>
         {feilet ? tekster.feil.ikkeSvar : ''}
@@ -122,12 +122,23 @@ export function Detaljvisning({ anlegg, svar, feilet, provIgjen, tittel }: Visni
   );
 }
 
-/** Tittelen med stedslinja. Uten anlegg er tittelen «Anlegg», som i fanen mens siden laster. */
-function Tittel({ anlegg, ref }: { anlegg: AnleggInfo | null; ref?: Ref<HTMLHeadingElement> }) {
+type Tittelegenskaper = { anlegg: AnleggInfo | null; ref?: Ref<HTMLHeadingElement>; live?: boolean };
+
+/**
+ * Tittelen med stedslinja. Uten anlegg er tittelen «Anlegg», som i fanen mens siden laster. Med
+ * `live` leser skjermleseren opp navnet når det kommer (beslutning 2026-12-01). Når bare prognosen
+ * er ny, er navnet det samme og leses ikke opp igjen.
+ */
+function Tittel({ anlegg, ref, live = false }: Tittelegenskaper) {
   const sted = anlegg === null ? '' : formatSted(anlegg);
   return (
     <>
-      <h1 ref={ref} tabIndex={-1} className="text-title-mobile wrap-anywhere desktop:text-title">
+      <h1
+        ref={ref}
+        tabIndex={-1}
+        aria-live={live ? 'polite' : undefined}
+        className="text-title-mobile wrap-anywhere desktop:text-title"
+      >
         {anlegg === null ? tekster.detaljside.tittelLaster : formatNavn(anlegg)}
       </h1>
       {sted === '' ? null : <p className="text-meta-mobile text-ink-secondary desktop:text-meta">{sted}</p>}

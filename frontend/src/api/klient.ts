@@ -30,24 +30,43 @@ export class ApiFeil extends Error {
 }
 
 /**
- * Henter `sti` fra API-et og gir JSON-svaret ved 2xx. Ved andre statuser kastes `ApiFeil`.
- * Nettverksfeil og avbrudd fra `signal` slipper uendret gjennom, også når de kommer mens
- * kroppen leses, så kallet kan skille et avbrutt kall fra en feil.
+ * Hvor lenge et kall kan vare før det avbrytes, medregnet lesingen av kroppen (beslutning
+ * 2026-12-01). Et kaldt kall på Vercel tar omtrent 2 sekunder, så grensen nås bare når serveren
+ * eller nettet ikke svarer.
  */
-export async function hentJson<T>(sti: string, signal?: AbortSignal): Promise<T> {
-  const svar = await fetch(`${apiBase()}${sti}`, { signal });
-  if (svar.ok) {
-    return (await svar.json()) as T;
-  }
-  throw new ApiFeil(svar.status, await lesDetail(svar));
-}
+export const TIDSGRENSE_MS = 20_000;
 
 /**
- * Om feilen kommer av at kallet med `signal` er avbrutt. Et avbrutt kall er ikke lenger aktuelt
- * og skal ikke vises, uansett hvilken feil det ga.
+ * Henter `sti` fra API-et og gir JSON-svaret ved 2xx. Ved andre statuser kastes `ApiFeil`.
+ * Nettverksfeil og avbrudd fra `signal` slipper uendret gjennom, også når de kommer mens
+ * kroppen leses. Etter `TIDSGRENSE_MS` avbrytes kallet med `TimeoutError`. Et kall er avbrutt av
+ * den som ba om det, bare når `signal.aborted` er sann. Navnet på feilen er ikke nok, for
+ * nettlesere kan gi `AbortError` også når tiden er ute.
+ *
+ * `AbortSignal.any` kunne slått sammen signalene, men mangler i Safari før 17.4, og Next støtter
+ * Safari fra 16.4.
  */
-export function erAvbrutt(feil: unknown, signal: AbortSignal): boolean {
-  return signal.aborted || (feil instanceof DOMException && feil.name === 'AbortError');
+export async function hentJson<T>(sti: string, signal?: AbortSignal): Promise<T> {
+  const kontroller = new AbortController();
+  const avbryt = () => kontroller.abort(signal?.reason);
+  if (signal?.aborted) {
+    avbryt();
+  }
+  signal?.addEventListener('abort', avbryt);
+  const klokke = setTimeout(
+    () => kontroller.abort(new DOMException('API-et svarte ikke i tide', 'TimeoutError')),
+    TIDSGRENSE_MS,
+  );
+  try {
+    const svar = await fetch(`${apiBase()}${sti}`, { signal: kontroller.signal });
+    if (svar.ok) {
+      return (await svar.json()) as T;
+    }
+    throw new ApiFeil(svar.status, await lesDetail(svar));
+  } finally {
+    clearTimeout(klokke);
+    signal?.removeEventListener('abort', avbryt);
+  }
 }
 
 /** Teksten i `detail` når kroppen er JSON med `detail` som streng, ellers `null`. */

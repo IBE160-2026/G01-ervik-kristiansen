@@ -37,9 +37,9 @@ export function Anleggssok() {
     const kontroller = new AbortController();
     sokAnlegg(q, kontroller.signal).then(
       (svar) => setUtfall(utfallAvSvar(svar, q)),
-      (feil: unknown) => {
+      () => {
         // Et avbrutt kall gir `null` og endrer ingenting, så det ikke visker ut et nyere søk.
-        const nytt = utfallAvFeil(feil, kontroller.signal);
+        const nytt = utfallAvFeil(kontroller.signal);
         if (nytt !== null) {
           setUtfall(nytt);
         }
