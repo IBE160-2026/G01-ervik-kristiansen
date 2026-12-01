@@ -1,7 +1,7 @@
 /**
  * Tekstformat for lusetall og uker (AD-6, NFR5), som `format_lus` og `format_uke` i
  * `backend/src/marin/kjerne/formatering.py`. Begge testes mot vektorene i
- * `backend/tests/data/format.json`. Grenser og uker i statustekster skriver kjernen selv.
+ * `backend/tests/data/format.json`, grensen i grafen også. Statustekstene skriver kjernen selv.
  * Navnet og stedslinja i treflisten og på detaljsiden lages med `formatNavn` og `formatSted`.
  */
 import type { AnleggInfo, Uke } from '@/api/typer';
@@ -15,6 +15,14 @@ import { tekster } from '@/tekster';
 export function formatLus(verdi: number): string {
   const tekst = verdi.toFixed(2);
   return (tekst === '-0.00' ? '0.00' : tekst).replace('.', ',');
+}
+
+/**
+ * Tall med 1 desimal og desimalkomma, for grensen og aksen i grafen, for eksempel «0,5», som
+ * `format_grense` i kjernen. Grensene og stegene på aksen har høyst 1 desimal.
+ */
+export function formatEnDesimal(verdi: number): string {
+  return verdi.toFixed(1).replace('.', ',');
 }
 
 /** ISO-uke med år, for eksempel «uke 42, 2026». */

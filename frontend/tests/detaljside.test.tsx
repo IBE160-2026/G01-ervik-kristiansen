@@ -13,6 +13,8 @@ import { Statusboks } from '@/components/Statusboks';
 import { Ukestabell } from '@/components/Ukestabell';
 import { Usikkerhetstekst } from '@/components/Usikkerhetstekst';
 
+import { T5 } from './grafer';
+
 const LANGHOLMEN = { lokalitetsnr: 12345, navn: 'Langholmen', kommune: 'Hitra', fylke: 'Trøndelag' };
 
 function lagStatus(
@@ -33,7 +35,7 @@ function lagSvar(status: Status, resten: Partial<Detaljsvar> = {}): Detaljsvar {
     status,
     estimert_uke: null,
     tabell: [],
-    graf: { punkter: [], kryssing: null },
+    graf: T5.graf,
     tekstoppsummering: 'Tekstoppsummeringen.',
     usikkerhetstekst: 'Usikkerhetsteksten.',
     ...resten,
@@ -289,5 +291,25 @@ describe('reserven', () => {
     expect(synlig(html)).toBe('Anlegg Regner ut prognose …');
     expect(html).toMatch(/<h1[^>]*>Anlegg<\/h1>/);
     expect(html).not.toMatch(/aria-live|role="status"/);
+  });
+});
+
+describe('grafen på siden', () => {
+  const tegn = (svar: Detaljsvar | null, feilet: boolean) =>
+    renderToStaticMarkup(
+      <Detaljvisning anlegg={LANGHOLMEN} svar={svar} feilet={feilet} provIgjen={vi.fn()} tittel={{ current: null }} />,
+    );
+
+  it('står mellom statusboksen og ukestabellen, under «Lusetall og trend»', () => {
+    const html = tegn(lagSvar(FOLG_MED), false);
+    const merker = ['</section>', '>Lusetall og trend</h2>', '<figure>', 'Tekstoppsummeringen.', '</figure>', '<table'];
+    const plasser = merker.map((merke) => html.indexOf(merke));
+    expect(plasser).not.toContain(-1);
+    expect(plasser).toEqual([...plasser].sort((a, b) => a - b));
+  });
+
+  it('vises ikke mens prognosen hentes eller ved feil', () => {
+    expect(tegn(null, false)).not.toMatch(/<figure|Lusetall og trend|role="img"/);
+    expect(tegn(lagSvar(FOLG_MED), true)).not.toMatch(/<figure|Lusetall og trend|role="img"/);
   });
 });
