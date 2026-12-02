@@ -24,6 +24,11 @@ Bygge Story 2.9 med `bmad-build`: en nedtrekksliste «Analyseuke» på detaljsid
 - Vercel er grønn. På forhåndsvisningen svarer detaljsiden for 12594, `/api/anlegg/12594` og prognosen for 2026 uke 30 med 200, og prognosen gjelder uke 30.
 - Fredrik: «Flett #19 når vercel er grønn». Denne linja pushes til PR-en før flettingen. Flettingen og sjekken mot produksjon føres i neste logg.
 
+#### Fletting
+- PR #19 er flettet (`4037db8`) etter at Vercel var grønn for `08e98df`. Produksjonsbygget er grønt.
+- Mot produksjon ga sjekken for 2.9 72 sjekker og sjekken av detaljsiden fra 2.7 265 sjekker, alle uten feil. Grafsjekken fra 2.8 er ikke kjørt mot produksjon, bare lokalt mot samme kode.
+- Gruppen committer ikke rett på `main`. Derfor committes denne delen av loggen på grenen for neste story, sammen med at 2.9 settes til `done`.
+
 ### Åpne punkter
 - Story 2.11: legg samspillet med analyseukevelgeren i README-sjekklisten: koblingen til hentingen, piltaster i lukket liste, rulleposisjonen, fokus, 200 % tekst, 400 % zoom og tilgjengelighetstreet (`deferred-work.md`).
 - Sjekk analyseukevelgeren i Firefox og Safari. Bare Chrome er sjekket.
