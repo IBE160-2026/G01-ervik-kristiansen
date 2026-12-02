@@ -1,17 +1,19 @@
 /**
- * Det detaljsiden viser av et `Detaljsvar`: statusboksen, ukestabellen, usikkerhetsteksten og
- * reserven, hver for seg og samlet, tegnet til HTML med `renderToStaticMarkup`. Fokus og at
- * fanetittelen følger med ved navigasjon, krever en nettleser og sjekkes for hånd. Hentingen er i
- * `hentdetaljer.test.ts`.
+ * Det detaljsiden viser av et `Detaljsvar`: statusboksen, analyseukevelgeren, ukestabellen,
+ * usikkerhetsteksten og reserven, hver for seg og samlet, tegnet til HTML med
+ * `renderToStaticMarkup`. Fokus, rulleposisjonen og at fanetittelen følger med ved navigasjon,
+ * krever en nettleser og sjekkes for hånd. Hentingen er i `hentdetaljer.test.ts`.
  */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Arsak, Detaljsvar, Farge, Status, Tabellrad } from '@/api/typer';
+import type { Arsak, Detaljsvar, Farge, Status, Tabellrad, Uke } from '@/api/typer';
+import { Analyseukevelger, finnUke, ukeverdi } from '@/components/Analyseukevelger';
 import { DetaljerReserve, Detaljvisning } from '@/components/Detaljer';
 import { Statusboks } from '@/components/Statusboks';
 import { Ukestabell } from '@/components/Ukestabell';
 import { Usikkerhetstekst } from '@/components/Usikkerhetstekst';
+import { type Detaljtilstand, START } from '@/lib/detaljutfall';
 
 import { T5 } from './grafer';
 
@@ -220,15 +222,35 @@ describe('usikkerhetsteksten', () => {
   });
 });
 
+/** Ukene fra API-et i testene: nyeste først, og standarduka i midten. */
+const UKER: Uke[] = [
+  { ar: 2026, uke: 43 },
+  { ar: 2026, uke: 42 },
+  { ar: 2026, uke: 41 },
+];
+
+/**
+ * Tilstanden på siden. Uten `valgt` er det ingen velger, slik det er før anlegget er hentet. Uten
+ * `laster` laster siden bare når det verken er svar eller feil.
+ */
+function lagTilstand(endring: Partial<Detaljtilstand>): Detaljtilstand {
+  const { svar = null, feilet = false } = endring;
+  return { ...START, uker: UKER, laster: svar === null && !feilet, ...endring };
+}
+
+/** Hele siden for tilstanden. */
+function tegnSiden(endring: Partial<Detaljtilstand>): string {
+  return renderToStaticMarkup(
+    <Detaljvisning tilstand={lagTilstand(endring)} velg={vi.fn()} provIgjen={vi.fn()} tittel={{ current: null }} />,
+  );
+}
+
 describe('hele siden', () => {
   const rader: Tabellrad[] = [{ uke: { ar: 2026, uke: 33 }, verdi: 0.1, siste_telling: true }];
-  const provIgjen = vi.fn();
 
   function tegn(egenskaper: { anlegg?: Detaljsvar['anlegg'] | null; svar?: Detaljsvar; feilet?: boolean }): string {
     const { anlegg = null, svar = null, feilet = false } = egenskaper;
-    return renderToStaticMarkup(
-      <Detaljvisning anlegg={anlegg} svar={svar} feilet={feilet} provIgjen={provIgjen} />,
-    );
+    return tegnSiden({ anlegg, svar, feilet });
   }
 
   it('viser tittelen «Anlegg» og lastetilstanden før anlegget er hentet, uten egen fanetittel', () => {
@@ -295,10 +317,7 @@ describe('reserven', () => {
 });
 
 describe('grafen på siden', () => {
-  const tegn = (svar: Detaljsvar | null, feilet: boolean) =>
-    renderToStaticMarkup(
-      <Detaljvisning anlegg={LANGHOLMEN} svar={svar} feilet={feilet} provIgjen={vi.fn()} tittel={{ current: null }} />,
-    );
+  const tegn = (svar: Detaljsvar | null, feilet: boolean) => tegnSiden({ anlegg: LANGHOLMEN, svar, feilet });
 
   it('står mellom statusboksen og ukestabellen, under «Lusetall og trend»', () => {
     const html = tegn(lagSvar(FOLG_MED), false);
@@ -311,5 +330,109 @@ describe('grafen på siden', () => {
   it('vises ikke mens prognosen hentes eller ved feil', () => {
     expect(tegn(null, false)).not.toMatch(/<figure|Lusetall og trend|role="img"/);
     expect(tegn(lagSvar(FOLG_MED), true)).not.toMatch(/<figure|Lusetall og trend|role="img"/);
+  });
+});
+
+describe('analyseukevelgeren', () => {
+  const tegn = (valgt: Uke) => renderToStaticMarkup(<Analyseukevelger uker={UKER} valgt={valgt} velg={vi.fn()} />);
+
+  it('har etiketten «Analyseuke», knyttet til lista', () => {
+    const html = tegn({ ar: 2026, uke: 42 });
+    const id = /<select id="([^"]+)"/.exec(html)?.[1];
+    expect(id).toBeDefined();
+    expect(html).toContain(
+      `<label for="${id}" class="text-meta-mobile text-ink-secondary desktop:text-meta">Analyseuke</label>`,
+    );
+  });
+
+  it('viser ukene fra API-et i samme rekkefølge, med standarduka valgt', () => {
+    const html = tegn({ ar: 2026, uke: 42 });
+    expect([...html.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((treff) => treff[1])).toEqual([
+      'uke 43, 2026',
+      'uke 42, 2026',
+      'uke 41, 2026',
+    ]);
+    expect([...html.matchAll(/<option[^>]*selected=""[^>]*>([^<]*)</g)].map((treff) => treff[1])).toEqual([
+      'uke 42, 2026',
+    ]);
+  });
+
+  it('viser den valgte uka', () => {
+    expect(tegn({ ar: 2026, uke: 41 })).toMatch(/<option[^>]*selected=""[^>]*>uke 41, 2026</);
+  });
+
+  it('finner uka fra API-et igjen ut fra verdien i lista', () => {
+    expect(UKER.map(ukeverdi)).toEqual(['2026-43', '2026-42', '2026-41']);
+    expect(finnUke(UKER, '2026-41')).toBe(UKER[2]);
+    expect(finnUke(UKER, '2026-40')).toBeUndefined();
+  });
+
+  it('er et felt etter DESIGN.md, minst 44px høyt', () => {
+    expect(klasser(tegn({ ar: 2026, uke: 42 }), 'select')).toEqual(
+      expect.arrayContaining([
+        'min-h-target-min',
+        'rounded-default',
+        'border',
+        'border-border-strong',
+        'bg-surface',
+        'px-control-x',
+        'py-control-y',
+        'text-field-mobile',
+        'desktop:text-field',
+      ]),
+    );
+  });
+});
+
+describe('analyseukevelgeren på siden', () => {
+  const VALGT = { ar: 2026, uke: 42 };
+
+  it('står mellom tittelen og statusboksen', () => {
+    const html = tegnSiden({ anlegg: LANGHOLMEN, valgt: VALGT, svar: lagSvar(VARSEL) });
+    const plasser = ['<h1', '>Analyseuke</label>', '<select', '<section'].map((del) => html.indexOf(del));
+    expect(plasser).not.toContain(-1);
+    expect(plasser).toEqual([...plasser].sort((a, b) => a - b));
+  });
+
+  it('vises mens prognosen hentes og ved feil, men ikke før anlegget er hentet', () => {
+    expect(tegnSiden({ anlegg: LANGHOLMEN, valgt: VALGT })).toContain('<select');
+    expect(tegnSiden({ anlegg: LANGHOLMEN, valgt: VALGT, feilet: true })).toContain('<select');
+    expect(tegnSiden({})).not.toContain('<select');
+  });
+
+  it('statusboksen viser uka i svaret: «Prognose regnet fra uke 30, 2026»', () => {
+    const uke30 = { ar: 2026, uke: 30 };
+    const html = tegnSiden({ anlegg: LANGHOLMEN, valgt: uke30, svar: lagSvar(VARSEL, { analyseuke: uke30 }) });
+    expect(synlig(html)).toContain('Prognose regnet fra uke 30, 2026');
+  });
+
+  describe('mens svaret for en ny uke hentes', () => {
+    const gammelt = lagSvar(VARSEL, { analyseuke: { ar: 2026, uke: 42 } });
+    const html = tegnSiden({ anlegg: LANGHOLMEN, valgt: { ar: 2026, uke: 30 }, svar: gammelt, laster: true });
+
+    it('står lastetilstanden i statusboksens plass, med tomt live-element', () => {
+      expect(synlig(html.slice(html.indexOf('<section'), html.indexOf('</section>')))).toBe(
+        'Status Regner ut prognose …',
+      );
+      expect(live(html.slice(html.indexOf('<section')))).toBe('');
+      expect(html).not.toContain('Prognose regnet fra');
+    });
+
+    it('er graf, tabell og usikkerhetstekst skjult, men har plassen sin', () => {
+      const start = html.indexOf('<div class="invisible">');
+      expect(start).toBeGreaterThan(html.indexOf('</section>'));
+      const skjult = html.slice(start);
+      expect(skjult).toContain('<figure>');
+      expect(skjult).toContain('<table');
+      expect(skjult).toContain('Usikkerhetsteksten.');
+      expect(html.slice(0, start)).not.toMatch(/<figure|<table|Usikkerhetsteksten/);
+    });
+
+    it('når svaret er kommet, er ingenting skjult', () => {
+      const ferdig = tegnSiden({ anlegg: LANGHOLMEN, valgt: { ar: 2026, uke: 30 }, svar: lagSvar(VARSEL) });
+      // Grafen bruker selv `invisible` på annenhver ukeetikett på mobil, så testen ser på beholderen.
+      expect(ferdig).not.toContain('<div class="invisible">');
+      expect(ferdig).toMatch(/<\/section><div><h2[^>]*>Lusetall og trend<\/h2><figure>/);
+    });
   });
 });
