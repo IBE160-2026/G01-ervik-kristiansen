@@ -93,6 +93,7 @@ Valg som specen ikke bestemmer:
 - **Kryssingsetiketten** står nederst, men over markøren når markøren er under 25 % av y-aksen (2 av 13 068 svar).
 - **«ikke telt»** er høyst tre uker bred på mobil og to på desktop, og annenhver er hevet på mobil. Den begynner ved venstre kant i den første uka, og slutter ved analyseuka når kryssingsetiketten står på den andre siden (siste telling i uka før).
 - **Høyden** er sideforholdet 3:2 på mobil og 8:3 på desktop, fordi DESIGN.md ikke har høydetoken, og minst 9 tekstlinjer. `lh` følger `chart-label`, og verdivakten forbyr den ikke.
+- **Trendlinja (beslutning 2026-12-02, Fredrik):** heltrukken til analyseuka og stiplet etter, slik den låste delen sier, også når siste telling er i uka før analyseuka (153 av 13 068 svar). DESIGN.md og UX-DR15 sier «gjennom vinduet», som da slutter uka før. Specen gjelder.
 - **«Prognose →»** står over plottet, ikke inne i det, så den ikke dekker «Grense 0,5» på en skala til 0,6.
 
 Målt over 13 068 ekte svar (hver 8. uke, alle anlegg) ved 320px og vanlig tekst, etter review: en grenseetikett treffer et målt punkt i 87, et trappetrinn i 116 og markøren i 16 svar, og «ikke telt» treffer et målt punkt i 32. På desktop er tallene 19, 104, 7 og 0. Kryssingsetiketten dekker aldri «ikke telt» eller et målt punkt.
