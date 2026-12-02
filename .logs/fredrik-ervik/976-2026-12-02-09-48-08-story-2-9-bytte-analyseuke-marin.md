@@ -19,6 +19,11 @@ Bygge Story 2.9 med `bmad-build`: en nedtrekksliste «Analyseuke» på detaljsid
 - Verifisert: `npm test` 384 bestått (352 før storyen), `npx tsc --noEmit` og `npm run build` uten feil. I Chrome mot bygget: 72 nye sjekker, og de 265 fra 2.7 og 1 403 fra 2.8, alle uten feil. Sjekken av usikkerhetsteksten fra 2.7 fikk ny velger fordi teksten nå står i beholderen. Backend er ikke endret.
 - Feil underveis: en `git status` med tom `GIT_INDEX_FILE` viste alle filene som slettet. Repoet var urørt.
 
+#### Etter sluttoppsummeringen: PR
+- Fredrik: «Push og lagpr for 2.9». Grenen er pushet, og [PR #19](https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/19) er laget.
+- Vercel er grønn. På forhåndsvisningen svarer detaljsiden for 12594, `/api/anlegg/12594` og prognosen for 2026 uke 30 med 200, og prognosen gjelder uke 30.
+- Fredrik: «Flett #19 når vercel er grønn». Denne linja pushes til PR-en før flettingen. Flettingen og sjekken mot produksjon føres i neste logg.
+
 ### Åpne punkter
 - Story 2.11: legg samspillet med analyseukevelgeren i README-sjekklisten: koblingen til hentingen, piltaster i lukket liste, rulleposisjonen, fokus, 200 % tekst, 400 % zoom og tilgjengelighetstreet (`deferred-work.md`).
 - Sjekk analyseukevelgeren i Firefox og Safari. Bare Chrome er sjekket.
