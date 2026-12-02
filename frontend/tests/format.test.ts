@@ -1,6 +1,6 @@
 /**
- * `formatLus` og `formatUke` mot de samme vektorene som kjernen (AD-6), i
- * `backend/tests/data/format.json`. Nøkkelen `grense` har ingen motpart i frontend.
+ * `formatLus`, `formatEnDesimal` og `formatUke` mot de samme vektorene som kjernen (AD-6), i
+ * `backend/tests/data/format.json`. `formatEnDesimal` skriver grensen, som `format_grense`.
  * `formatNavn` og `formatSted` har bare frontend, så de testes med egne eksempler.
  */
 import { readFileSync } from 'node:fs';
@@ -8,10 +8,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Importen går gjennom aliaset `@/` i vitest.config.ts.
-import { formatLus, formatNavn, formatSted, formatUke } from '@/lib/format';
+import { formatEnDesimal, formatLus, formatNavn, formatSted, formatUke } from '@/lib/format';
 
 type Vektorer = {
   lus: { verdi: number; tekst: string }[];
+  grense: { verdi: number; tekst: string }[];
   uke: { ar: number; uke: number; tekst: string }[];
 };
 
@@ -20,8 +21,9 @@ const vektorer = JSON.parse(
 ) as Vektorer;
 
 describe('vektorene', () => {
-  it('har lusetall og uker', () => {
+  it('har lusetall, grenser og uker', () => {
     expect(vektorer.lus.length).toBeGreaterThan(0);
+    expect(vektorer.grense.length).toBeGreaterThan(0);
     expect(vektorer.uke.length).toBeGreaterThan(0);
   });
 });
@@ -34,6 +36,21 @@ describe('formatLus', () => {
   it('skriver aldri null med minustegn', () => {
     expect(formatLus(-0)).toBe('0,00');
     expect(formatLus(-0.001)).toBe('0,00');
+  });
+});
+
+describe('formatEnDesimal', () => {
+  it.each(vektorer.grense)('skriver grensen $verdi som «$tekst»', ({ verdi, tekst }) => {
+    expect(formatEnDesimal(verdi)).toBe(tekst);
+  });
+
+  it.each([
+    [0, '0,0'],
+    [0.8, '0,8'],
+    [2.5, '2,5'],
+    [10, '10,0'],
+  ])('skriver %d på aksen som «%s»', (verdi, tekst) => {
+    expect(formatEnDesimal(verdi)).toBe(tekst);
   });
 });
 

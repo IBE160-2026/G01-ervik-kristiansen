@@ -10,6 +10,7 @@ import { tekster } from '@/tekster';
 
 import { primarknapp } from './knapp';
 import { Statusboks, StatusboksReserve } from './Statusboks';
+import { TrendGraf } from './TrendGraf';
 import { Ukestabell } from './Ukestabell';
 import { Usikkerhetstekst } from './Usikkerhetstekst';
 
@@ -92,7 +93,7 @@ type Visning = {
 };
 
 /**
- * Det siden viser: tittelen, meldingen eller statusboksen, tabellen og usikkerhetsteksten.
+ * Det siden viser: tittelen, meldingen eller statusboksen, grafen, tabellen og usikkerhetsteksten.
  * Fanetittelen med navnet settes inn når anlegget er hentet, og gjelder foran den fra siden, fordi
  * React setter det nyeste `<title>` først. Den fjernes igjen når siden forlates.
  */
@@ -114,6 +115,7 @@ export function Detaljvisning({ anlegg, svar, feilet, provIgjen, tittel }: Visni
       )}
       {svar === null || feilet ? null : (
         <>
+          <TrendGraf svar={svar} />
           <Ukestabell rader={svar.tabell} arsak={svar.status.arsak} />
           <Usikkerhetstekst tekst={svar.usikkerhetstekst} />
         </>

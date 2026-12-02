@@ -67,3 +67,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-7-detaljside-med-statusboks-og-ukestabell.md`
   summary: At fokus flyttes til tittelen ved «Prøv igjen», er ikke testet automatisk.
   evidence: Verification Gap i review av Story 2.7 (V6): å fjerne `tittel.current?.focus()` gir ingen feil i `npm test`. Det krever et DOM-miljø som jsdom, og nye pakker var utelukket i storyen. Sjekket i Chrome.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-trendgraf.md`
+  summary: Y-aksen i grafen får mer enn 5 steg når den høyeste verdien er over 25.
+  evidence: Alle tre reviewerne i review av Story 2.8 (B9, E8, V8). Alvor hvis nådd: medium, ikke verifisert. `skala` har høyst steg 5, slik den låste delen sier, så 60 gir 12 steg. Den høyeste verdien i utvalget fra datasettet er 8,3. Avgjøres i Epic 3, når det er klart hvor høye opplastede lusetall kan være.

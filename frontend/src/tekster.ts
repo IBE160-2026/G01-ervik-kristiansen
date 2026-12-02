@@ -74,6 +74,23 @@ export const tekster = {
     laster: 'Regner ut prognose …',
     regnetFra: (uke: string) => `Prognose regnet fra ${uke}`,
   },
+  /**
+   * Grafen (`components/TrendGraf.tsx`), ordrett fra skissen `key-detaljside.html` og DESIGN.md.
+   * Kryssingsetiketten og oppsummeringen kommer fra API-et.
+   */
+  graf: {
+    overskrift: 'Lusetall og trend',
+    prognose: 'Prognose →',
+    ikkeTelt: 'ikke telt',
+    grense: (grense: string) => `Grense ${grense}`,
+    uke: (ar: string) => `Uke (${ar})`,
+    tegnforklaring: {
+      malt: 'Målt lusetall',
+      trend: 'Trend (stiplet = prognose)',
+      grense: 'Grense per uke',
+      ukjentGrense: 'Grensen er ukjent',
+    },
+  },
   /** Ukestabellen (`components/Ukestabell.tsx`). Ved «ingen ny telling» er overskriften en annen. */
   ukestabell: {
     overskrift: 'De siste 5 ukene',

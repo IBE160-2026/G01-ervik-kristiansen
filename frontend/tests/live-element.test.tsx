@@ -9,6 +9,8 @@ import { expect, it, vi } from 'vitest';
 import type { Detaljsvar } from '@/api/typer';
 import { Statusboks } from '@/components/Statusboks';
 
+import { T5 } from './grafer';
+
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useId: () => 'id' }));
 
 type Egenskaper = { children?: ReactNode; 'aria-live'?: string };
@@ -41,7 +43,7 @@ it('live-elementet er det samme elementet mens siden laster og når svaret komme
     status: { farge: 'rod', arsak: 'brudd_na', symbol: '✕', tekst: 'Brudd nå', uke_tekst: null, forklaring: 'F.' },
     estimert_uke: null,
     tabell: [],
-    graf: { punkter: [], kryssing: null },
+    graf: T5.graf,
     tekstoppsummering: 'T.',
     usikkerhetstekst: 'U.',
   };
