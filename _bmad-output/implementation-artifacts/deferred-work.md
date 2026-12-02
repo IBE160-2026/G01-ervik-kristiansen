@@ -70,3 +70,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-8-trendgraf.md`
   summary: Y-aksen i grafen får mer enn 5 steg når den høyeste verdien er over 25.
   evidence: Alle tre reviewerne i review av Story 2.8 (B9, E8, V8). Alvor hvis nådd: medium, ikke verifisert. `skala` har høyst steg 5, slik den låste delen sier, så 60 gir 12 steg. Den høyeste verdien i utvalget fra datasettet er 8,3. Avgjøres i Epic 3, når det er klart hvor høye opplastede lusetall kan være.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-9-bytte-analyseuke.md`
+  summary: Samspillet med analyseukevelgeren kontrolleres bare av nettleserskript som ligger utenfor repoet. Det gjelder koblingen fra `Anleggsdetaljer` til `henter.velg`, piltastene i den lukkede lista, rulleposisjonen, fokus i velgeren, 200 % tekst, 400 % zoom og tilgjengelighetstreet. Radene må inn i README-sjekklisten i Story 2.11.
+  evidence: Blind Hunter (B7) og Verification Gap (V1b) i review av Story 2.9. Frontend har bare Vitest, uten jsdom eller testing-bibliotek, og nye pakker var utelukket. Skriptet som sjekket radene (72 sjekker over Chrome DevTools-protokollen, 2026-12-02), ligger i scratchpad for økten og kan bli slettet. Å fjerne `henter.current?.velg(uke)` i `Detaljer.tsx` lar `npm test` og `npm run build` bestå.

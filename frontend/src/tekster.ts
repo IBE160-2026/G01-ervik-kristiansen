@@ -68,6 +68,10 @@ export const tekster = {
   detaljside: {
     tittelLaster: 'Anlegg',
   },
+  /** Analyseukevelgeren (`components/Analyseukevelger.tsx`). Ukene kommer fra API-et. */
+  analyseukevelger: {
+    etikett: 'Analyseuke',
+  },
   /** Statusboksen (`components/Statusboks.tsx`). Statusteksten og forklaringen kommer fra API-et. */
   statusboks: {
     navn: 'Status',

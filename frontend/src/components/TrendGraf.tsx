@@ -115,7 +115,7 @@ function Xakse({ plan }: { plan: Grafplan }) {
       {plan.uker.map(({ uke, analyseuke, paaMobil }) => (
         <span
           key={`${uke.ar}-${uke.uke}`}
-          className={`flex justify-center ${paaMobil ? '' : 'invisible desktop:visible'}`}
+          className={`flex justify-center ${paaMobil ? '' : 'max-desktop:invisible'}`}
         >
           {analyseuke ? <b className="text-ink">{uke.uke}</b> : uke.uke}
         </span>

@@ -3,11 +3,12 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type Ref, useEffect, useRef, useState } from 'react';
 
-import type { AnleggInfo, Detaljsvar } from '@/api/typer';
-import { gyldigNr, hentDetaljer } from '@/lib/detaljutfall';
+import type { AnleggInfo, Uke } from '@/api/typer';
+import { type Detaljhenter, type Detaljtilstand, gyldigNr, lagDetaljhenter, START } from '@/lib/detaljutfall';
 import { formatNavn, formatSted } from '@/lib/format';
 import { tekster } from '@/tekster';
 
+import { Analyseukevelger } from './Analyseukevelger';
 import { primarknapp } from './knapp';
 import { Statusboks, StatusboksReserve } from './Statusboks';
 import { TrendGraf } from './TrendGraf';
@@ -45,63 +46,63 @@ export function DetaljerReserve() {
 }
 
 /**
- * Henter anlegget og så prognosen for standarduka. Tittelen kommer så snart anlegget er hentet,
- * og når prognosen er hentet, tegnes hele siden fra det ene `Detaljsvar` (AR21). Et avbrutt kall
- * vises ikke, og et ukjent nummer går til forsiden.
+ * Henter anlegget og så prognosen for standarduka, og prognosen på nytt når en annen analyseuke
+ * velges (`lagDetaljhenter`). Tittelen og velgeren kommer så snart anlegget er hentet, og hele
+ * siden under velgeren tegnes fra ett `Detaljsvar` (AR21). Et ukjent nummer går til forsiden.
  */
 function Anleggsdetaljer({ nr }: { nr: string }) {
   const router = useRouter();
-  const [anlegg, setAnlegg] = useState<AnleggInfo | null>(null);
-  const [svar, setSvar] = useState<Detaljsvar | null>(null);
-  const [feilet, setFeilet] = useState(false);
-  // Telles opp ved «Prøv igjen», så effekten kjører på nytt med samme adresse.
-  const [forsok, setForsok] = useState(0);
+  const [tilstand, setTilstand] = useState<Detaljtilstand>(START);
+  const henter = useRef<Detaljhenter | null>(null);
   const tittel = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    const kontroller = new AbortController();
-    async function hent() {
-      const utfall = await hentDetaljer(nr, kontroller.signal, setAnlegg);
-      if (utfall === 'ukjent') {
-        router.replace('/');
-      } else if (utfall === 'feil') {
-        setFeilet(true);
-      } else if (utfall !== 'avbrutt') {
-        setSvar(utfall);
-      }
-    }
-    void hent();
-    return () => kontroller.abort();
-  }, [nr, forsok, router]);
+    const ny = lagDetaljhenter(nr, setTilstand, () => router.replace('/'));
+    henter.current = ny;
+    ny.start();
+    return () => ny.stopp();
+  }, [nr, router]);
 
   function provIgjen() {
-    setFeilet(false);
-    setForsok((antall) => antall + 1);
+    henter.current?.provIgjen();
     // Knappen forsvinner, så fokus flyttes til tittelen i stedet for å gå tapt.
     tittel.current?.focus();
   }
 
-  return <Detaljvisning anlegg={anlegg} svar={svar} feilet={feilet} provIgjen={provIgjen} tittel={tittel} />;
+  return (
+    <Detaljvisning
+      tilstand={tilstand}
+      velg={(uke) => henter.current?.velg(uke)}
+      provIgjen={provIgjen}
+      tittel={tittel}
+    />
+  );
 }
 
 type Visning = {
-  anlegg: AnleggInfo | null;
-  svar: Detaljsvar | null;
-  feilet: boolean;
+  tilstand: Detaljtilstand;
+  velg: (uke: Uke) => void;
   provIgjen: () => void;
   tittel?: Ref<HTMLHeadingElement>;
 };
 
 /**
- * Det siden viser: tittelen, meldingen eller statusboksen, grafen, tabellen og usikkerhetsteksten.
- * Fanetittelen med navnet settes inn når anlegget er hentet, og gjelder foran den fra siden, fordi
- * React setter det nyeste `<title>` først. Den fjernes igjen når siden forlates.
+ * Det siden viser: tittelen, analyseukevelgeren, meldingen eller statusboksen, grafen, tabellen og
+ * usikkerhetsteksten. Fanetittelen med navnet settes inn når anlegget er hentet, og gjelder foran
+ * den fra siden, fordi React setter det nyeste `<title>` først. Den fjernes igjen når siden
+ * forlates.
+ *
+ * Mens svaret for en ny uke hentes, står lastetilstanden i statusboksens plass, og resten er
+ * skjult, men beholder plassen, så rulleposisjonen står stille (beslutning 2026-12-02).
+ * `invisible` tar det også ut av tilgjengelighetstreet.
  */
-export function Detaljvisning({ anlegg, svar, feilet, provIgjen, tittel }: Visning) {
+export function Detaljvisning({ tilstand, velg, provIgjen, tittel }: Visning) {
+  const { anlegg, uker, valgt, svar, laster, feilet } = tilstand;
   return (
     <>
       {anlegg === null ? null : <title>{tekster.fanetittel(formatNavn(anlegg))}</title>}
       <Tittel anlegg={svar?.anlegg ?? anlegg} ref={tittel} live />
+      {valgt === null ? null : <Analyseukevelger uker={uker} valgt={valgt} velg={velg} />}
       {/* Står i siden fra start, så skjermlesere leser opp meldingen når den kommer. */}
       <p role="status" aria-live="polite" className={feilet ? 'mt-heading-gap' : undefined}>
         {feilet ? tekster.feil.ikkeSvar : ''}
@@ -111,14 +112,14 @@ export function Detaljvisning({ anlegg, svar, feilet, provIgjen, tittel }: Visni
           {tekster.feil.provIgjen}
         </button>
       ) : (
-        <Statusboks svar={svar} />
+        <Statusboks svar={laster ? null : svar} />
       )}
       {svar === null || feilet ? null : (
-        <>
+        <div className={laster ? 'invisible' : undefined}>
           <TrendGraf svar={svar} />
           <Ukestabell rader={svar.tabell} arsak={svar.status.arsak} />
           <Usikkerhetstekst tekst={svar.usikkerhetstekst} />
-        </>
+        </div>
       )}
     </>
   );

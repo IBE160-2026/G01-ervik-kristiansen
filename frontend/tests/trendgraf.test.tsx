@@ -101,7 +101,10 @@ describe('tekstene', () => {
     expect(bilde).toMatch(/^<div role="img"[^>]*><div aria-hidden="true" class="[^"]*text-chart-label/);
     expect(bilde.match(/text-(chart-label|meta|body|section-heading)/g)).toEqual(['text-chart-label']);
     expect(bilde).toContain('<b class="text-ink">34</b>');
-    expect(bilde.match(/invisible desktop:visible/g)).toHaveLength(5);
+    expect(bilde.match(/max-desktop:invisible/g)).toHaveLength(5);
+    // Etiketten slår aldri `visibility` på selv, så den skjules når grafen skjules (Story 2.9).
+    const klassene = [...bilde.matchAll(/class="([^"]*)"/g)].flatMap((treff) => treff[1]?.split(/\s+/) ?? []);
+    expect(klassene.filter((klasse) => klasse.split(':').at(-1) === 'visible')).toEqual([]);
   });
 
   it('plottet vokser med teksten', () => {
