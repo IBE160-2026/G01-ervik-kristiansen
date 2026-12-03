@@ -46,7 +46,13 @@ Fredrik ba om å begynne på Story 2.10 «Husket anlegg» med `bmad-build`. Når
     - siden hopper én linje ved direkte lasting (B4);
     - ledende nuller ved 404 (E2).
 
+- **Etter sluttoppsummeringen: ny fane.** Fredrik avgjorde punktet om ny fane: «Du bytter anlegg i en annen fane.»
+  - Commit `2687f45`: et dokument som åpnes på `/` med henvisning fra en side i Marin (`document.referrer` fra samme opphav), gir forsiden. Det gjelder logoen og «Bytt anlegg» i ny fane, og en full sidelasting etter en deploy. En ny lasting, et bokmerke, adressefeltet og en ekstern lenke sender videre som før.
+  - Den låste delen av spec-en fikk regelen «Åpnet fra Marin» og en rad i matrisen. Endringen står i Spec Change Log.
+  - Verifisert: `npm test` 434 grønne, `tsc` og `npm run build` uten feil, og `huskesjekk.mjs` 64 sjekker uten feil. Endringen er ikke reviewet på nytt av de tre reviewerne.
+- **PR:** Fredrik ba om push og PR. Grenen er pushet, og [PR #20](https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/20) «Story 2.10: husket anlegg» er opprettet mot main. Den er ikke flettet.
+
 ### Åpne punkter
 - Story 2.11: legg samspillet med husket anlegg i README-sjekklisten: ny fane, tilbakeknappen, logoen, «Bytt anlegg», `/#sok`, ny lasting, tilbake/frem, sperret og full lagring (`deferred-work.md`).
 - Sjekk husket anlegg i Firefox og Safari, særlig navigasjonstypen fra `performance`. Bare Chrome er sjekket.
-- Fredrik: avgjør om logoen og «Bytt anlegg» åpnet i ny fane (midtklikk) skal gi forsiden. Nå gir de det huskede anlegget, fordi en ny fane er en åpning etter AD-15. Review avviste dette som `low` (B1, E4).
+- ~~Fredrik: avgjør om logoen og «Bytt anlegg» åpnet i ny fane skal gi forsiden.~~ Løst 2026-12-03 i `2687f45`: de gir forsiden.
