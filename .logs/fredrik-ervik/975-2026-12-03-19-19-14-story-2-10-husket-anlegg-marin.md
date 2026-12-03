@@ -51,8 +51,11 @@ Fredrik ba om å begynne på Story 2.10 «Husket anlegg» med `bmad-build`. Når
   - Den låste delen av spec-en fikk regelen «Åpnet fra Marin» og en rad i matrisen. Endringen står i Spec Change Log.
   - Verifisert: `npm test` 434 grønne, `tsc` og `npm run build` uten feil, og `huskesjekk.mjs` 64 sjekker uten feil. Endringen er ikke reviewet på nytt av de tre reviewerne.
 - **PR:** Fredrik ba om push og PR. Grenen er pushet, og [PR #20](https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/20) «Story 2.10: husket anlegg» er opprettet mot main. Den er ikke flettet.
+- **De to åpne punktene:** Fredrik ba om å gjøre dem.
+  - README-sjekklisten: commit `24f1c56` la til delen «Sjekkliste» med 14 kontroller for husket anlegg, som Story 2.11 bygger videre på. Den er pushet til PR #20.
+  - Firefox og Safari: ingen av dem er installert, og Safari finnes ikke for Windows. Fredrik valgte Playwright i scratchpad, utenfor repoet. `playwright@1.59.1` er installert der. Firefox var lastet ned og WebKit ikke ferdig da Fredrik lukket PC-en. Sjekkskriptet `pw/husk-pw.mjs` i scratchpad er skrevet, men ikke kjørt.
 
 ### Åpne punkter
-- Story 2.11: legg samspillet med husket anlegg i README-sjekklisten: ny fane, tilbakeknappen, logoen, «Bytt anlegg», `/#sok`, ny lasting, tilbake/frem, sperret og full lagring (`deferred-work.md`).
-- Sjekk husket anlegg i Firefox og Safari, særlig navigasjonstypen fra `performance`. Bare Chrome er sjekket.
+- ~~Story 2.11: legg samspillet med husket anlegg i README-sjekklisten.~~ Løst 2026-12-03 i `24f1c56`.
+- Sjekk husket anlegg i Firefox og Safari, særlig navigasjonstypen fra `performance`. Bare Chrome er sjekket. Gjenstår: fullfør `npx playwright install firefox webkit` med `PLAYWRIGHT_BROWSERS_PATH` i scratchpad, start serveren og kjør `husk-pw.mjs`. Ekte Safari krever iPhone eller Mac.
 - ~~Fredrik: avgjør om logoen og «Bytt anlegg» åpnet i ny fane skal gi forsiden.~~ Løst 2026-12-03 i `2687f45`: de gir forsiden.
