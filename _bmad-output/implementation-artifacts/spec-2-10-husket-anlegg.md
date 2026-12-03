@@ -23,6 +23,7 @@ context:
 **Always:**
 - **Lagring (AD-8):** all lesing og skriving går gjennom `frontend/src/lib/husketAnlegg.ts`, i `localStorage` under `marin.sistViste`, og bare lokalitetsnummeret. Det lagres etter hvert vellykket `Detaljsvar` med `kilde = innebygd`, også etter bytte av uke. Mangler lagringen eller kaster den, går appen videre som om ingenting var husket.
 - **Åpning (AD-15):** forsiden sender videre, og erstatter `/` i historikken, bare når dokumentet ble åpnet på `/`, uten `sok` i adressen og ikke med tilbake/frem, og bare én gang per dokument. En ny lasting av `/` er en ny åpning. Intern navigasjon (logoen, «Bytt anlegg», «Søk / bytt», søk) gir aldri omdirigering.
+- **Åpnet fra Marin (beslutning, Fredrik 2026-12-03):** den som åpner «Bytt anlegg» i en ny fane, vil bytte anlegg der. Et dokument som åpnes på `/` fra en side i Marin, altså med henvisning fra samme opphav, gir derfor forsiden. Det gjelder logoen og «Bytt anlegg» i en ny fane, og en full sidelasting etter en deploy. En ny lasting av en slik fane er fortsatt en ny åpning.
 - **Omdirigeringen (beslutning, Fredrik 2026-12-02):** skjer i en effekt på forsiden med `router.replace`, etter at appen er lastet. Forsiden kan blinke et øyeblikk før detaljsiden, og den virker uten JavaScript.
 - **Nummeret finnes ikke lenger:** detaljsiden får 404 og går til forsiden som før, uten feilmelding. Er nummeret det huskede, glemmes det, så neste åpning går rett til forsiden.
 - En verdi i lagringen som ikke bare er sifre, regnes som at ingenting er husket.
@@ -42,6 +43,7 @@ context:
 | Husket | `marin.sistViste = "12594"`, `/` åpnes | `/anlegg/?nr=12594&husket=1` med «Sist viste anlegg» og uke 42 | N/A |
 | Annen uke sist | 12594 vist med 2025 uke 30, fanen lukkes, `/` åpnes | Detaljsiden med uke 42 | N/A |
 | Intern navigasjon | husket, logoen eller «Bytt anlegg» | Forsiden med intro og fargeforklaring | N/A |
+| Ny fane fra Marin | husket, logoen eller «Bytt anlegg» åpnet i ny fane, eller full sidelasting fra en side i Marin | Forsiden. En ny lasting sender videre. | N/A |
 | Søk i adressen | husket, `/?sok=Kårvik` åpnes | Forsiden med treffene | N/A |
 | Ukjent nummer | `"99999999"` | Forsiden uten feilmelding, nummeret er glemt | 404 → `router.replace('/')` |
 | Ugyldig verdi | `"abc"` eller tom tekst | Forsiden | Ignoreres |
@@ -84,8 +86,11 @@ context:
 - Verifisert 2026-12-03 før review: `npm test` 417 grønne (18 filer), `tsc` og `npm run build` uten feil. Chrome mot bygget: `huskesjekk.mjs` 58 sjekker (alle ni matriseradene, AC 1–5 og `/#sok`), 2.7-sjekken 265, 2.8-grafsjekken 1 403 og 2.9-sjekken 72, alle uten feil.
 - 2.7-sjekken åpnet `/` etter å ha vist anlegg og ventet forsiden, men 2.10 sender da videre som den skal. Sjekken glemmer nå det huskede anlegget før den åpner `/`.
 - Etter review: typen heter `Apningsinfo`, `#sok` kommer fra `SOKEFELT_ID`, og `tests/husketkobling.test.tsx` kaller `Forside`, `Apning`, `Detaljer` og `Anleggsdetaljer` som funksjoner med effektene kjørt med en gang. `npm test` 427 grønne (19 filer), `tsc` og `npm run build` uten feil, og `huskesjekk.mjs` 58 sjekker uten feil mot det nye bygget.
+- Etter beslutningen 2026-12-03 (Spec Change Log): `Apningsinfo` har `fraMarin`, som er sann når `document.referrer` har samme opphav som adressen dokumentet ble åpnet med. `adresseVedApning` gir `null` for `navigate` fra Marin. `npm test` 434 grønne (19 filer), `tsc` og `npm run build` uten feil, og `huskesjekk.mjs` 64 sjekker uten feil: ny fane med henvisning fra Marin gir forsiden, ny lasting av den sender videre, full sidelasting fra detaljsiden gir forsiden, og en lenke fra et annet nettsted sender videre.
 
 ## Spec Change Log
+
+- **2026-12-03, etter review:** Fredrik avgjorde B1 og E4 fra review: «Du bytter anlegg i en annen fane.» Den låste delen fikk regelen «Åpnet fra Marin» og en rad i matrisen. Avverget: logoen eller «Bytt anlegg» i ny fane, og en full sidelasting etter en deploy (E3), ga det huskede anlegget i stedet for forsiden. KEEP: alt annet i 2.10 står som før, også at en ny lasting, en ekstern lenke, et bokmerke og adressefeltet sender videre.
 
 ## Review Triage Log
 

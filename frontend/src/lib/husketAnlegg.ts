@@ -46,8 +46,11 @@ export function glemAnlegg(nr: string): void {
   }
 }
 
-/** Hvordan dokumentet ble åpnet: stien, søket og ankeret i adressen, og navigasjonstypen. */
-export type Apningsinfo = { sti: string; sok: string; anker: string; type: string };
+/**
+ * Hvordan dokumentet ble åpnet: stien, søket og ankeret i adressen, navigasjonstypen, og om det ble
+ * åpnet fra en side i Marin.
+ */
+export type Apningsinfo = { sti: string; sok: string; anker: string; type: string; fraMarin: boolean };
 
 /**
  * Adressen og navigasjonstypen dokumentet ble åpnet med, fra `performance`, eller `null` når
@@ -60,9 +63,29 @@ function apningen(): Apningsinfo | null {
       return null;
     }
     const adresse = new URL(inngang.name);
-    return { sti: adresse.pathname, sok: adresse.search, anker: adresse.hash, type: inngang.type };
+    return {
+      sti: adresse.pathname,
+      sok: adresse.search,
+      anker: adresse.hash,
+      type: inngang.type,
+      fraMarin: fraMarin(adresse),
+    };
   } catch {
     return null;
+  }
+}
+
+/**
+ * Om dokumentet ble åpnet fra en side i Marin, altså med en henvisning fra samme opphav som
+ * `adresse`. Det gjelder logoen og «Bytt anlegg» åpnet i en ny fane, og en full sidelasting når
+ * Next bytter bygg etter en deploy. Fra et bokmerke eller adressefeltet er det ingen henvisning.
+ */
+function fraMarin(adresse: URL): boolean {
+  try {
+    return new URL(document.referrer).origin === adresse.origin;
+  } catch {
+    // Tom henvisning er ingen gyldig adresse, og uten `document` finnes ingen henvisning.
+    return false;
   }
 }
 
@@ -73,8 +96,10 @@ let spurt = false;
  * Adressen forsiden skal sende Kari videre til, `/anlegg/?nr={nr}&husket=1`, eller `null`
  * (FR6b, AD-15). Svaret kan bare være en adresse første gang det spørres i et dokument, og bare
  * når dokumentet ble åpnet på `/` uten `sok` i adressen og ikke med tilbake/frem. `/?sok=…` er et
- * søk, og `/#sok` er «Søk / bytt» åpnet i en ny fane. Når forsiden tegnes igjen i samme dokument,
- * etter logoen, «Bytt anlegg» eller en 404, er svaret alltid `null`.
+ * søk, og `/#sok` er «Søk / bytt» åpnet i en ny fane. Et dokument som er åpnet fra en side i Marin,
+ * som logoen eller «Bytt anlegg» i en ny fane, gir også forsiden, men en ny lasting av det sender
+ * videre (beslutning 2026-12-03). Når forsiden tegnes igjen i samme dokument, etter logoen,
+ * «Bytt anlegg» eller en 404, er svaret alltid `null`.
  */
 export function adresseVedApning(apning: Apningsinfo | null = apningen()): string | null {
   if (spurt) {
@@ -82,6 +107,9 @@ export function adresseVedApning(apning: Apningsinfo | null = apningen()): strin
   }
   spurt = true;
   if (apning === null || apning.sti !== '/' || apning.type === 'back_forward') {
+    return null;
+  }
+  if (apning.type === 'navigate' && apning.fraMarin) {
     return null;
   }
   if (new URLSearchParams(apning.sok).has('sok') || apning.anker === `#${SOKEFELT_ID}`) {

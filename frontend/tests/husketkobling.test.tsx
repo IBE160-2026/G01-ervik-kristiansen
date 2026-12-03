@@ -151,7 +151,7 @@ describe('Detaljer', () => {
     vi.resetModules();
     lagLagring({ [NOKKEL]: '12594' });
     const { adresseVedApning } = await import('@/lib/husketAnlegg');
-    const til = adresseVedApning({ sti: '/', sok: '', anker: '', type: 'navigate' });
+    const til = adresseVedApning({ sti: '/', sok: '', anker: '', type: 'navigate', fraMarin: false });
     expect(til).not.toBeNull();
     const element = detaljer(new URL(til as string, 'http://127.0.0.1').search);
     expect(element.props).toEqual({ nr: '12594', husket: true });

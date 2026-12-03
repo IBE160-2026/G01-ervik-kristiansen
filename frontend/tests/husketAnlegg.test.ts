@@ -43,7 +43,7 @@ function svar(kilde: Detaljsvar['kilde']): Detaljsvar {
 }
 
 /** Appen åpnet på forsiden med en vanlig navigasjon. */
-const APNET: Apningsinfo = { sti: '/', sok: '', anker: '', type: 'navigate' };
+const APNET: Apningsinfo = { sti: '/', sok: '', anker: '', type: 'navigate', fraMarin: false };
 
 /** Modulen på nytt, som i et nytt dokument, så den ikke har spurt før. */
 async function nyttDokument() {
@@ -143,15 +143,20 @@ describe('adresseVedApning', () => {
     expect(adresseVedApning(APNET)).toBeNull();
   });
 
-  it.each([
-    ['søk i adressen', { sti: '/', sok: '?sok=K%C3%A5rvik', anker: '', type: 'navigate' }, null],
-    ['«Søk / bytt» i ny fane', { sti: '/', sok: '', anker: '#sok', type: 'navigate' }, null],
-    ['et annet anker', { sti: '/', sok: '', anker: '#topp', type: 'navigate' }, '/anlegg/?nr=12594&husket=1'],
-    ['åpnet på detaljsiden', { sti: '/anlegg/', sok: '?nr=12594', anker: '', type: 'navigate' }, null],
-    ['tilbake/frem', { sti: '/', sok: '', anker: '', type: 'back_forward' }, null],
-    ['ny lasting', { sti: '/', sok: '', anker: '', type: 'reload' }, '/anlegg/?nr=12594&husket=1'],
+  const VIDERE = '/anlegg/?nr=12594&husket=1';
+
+  it.each<[string, Apningsinfo | null, string | null]>([
+    ['søk i adressen', { ...APNET, sok: '?sok=K%C3%A5rvik' }, null],
+    ['«Søk / bytt» i ny fane', { ...APNET, anker: '#sok' }, null],
+    ['et annet anker', { ...APNET, anker: '#topp' }, VIDERE],
+    ['åpnet på detaljsiden', { ...APNET, sti: '/anlegg/', sok: '?nr=12594' }, null],
+    ['tilbake/frem', { ...APNET, type: 'back_forward' }, null],
+    ['ny lasting', { ...APNET, type: 'reload' }, VIDERE],
+    ['logoen eller «Bytt anlegg» i ny fane', { ...APNET, fraMarin: true }, null],
+    ['ny lasting av en fane åpnet fra Marin', { ...APNET, type: 'reload', fraMarin: true }, VIDERE],
+    ['tilbake/frem til en fane åpnet fra Marin', { ...APNET, type: 'back_forward', fraMarin: true }, null],
     ['ukjent åpning', null, null],
-  ])('%s', async (_navn, apning: Apningsinfo | null, forventet) => {
+  ])('%s', async (_navn, apning, forventet) => {
     const { adresseVedApning } = await nyttDokument();
     lagLagring({ [NOKKEL]: '12594' });
     expect(adresseVedApning(apning)).toBe(forventet);
@@ -187,6 +192,19 @@ describe('adresseVedApning', () => {
       lagLagring({ [NOKKEL]: '12594' });
       apnet('http://127.0.0.1:8765/#sok', 'navigate');
       expect(adresseVedApning()).toBeNull();
+    });
+
+    it.each([
+      ['en side i Marin', 'http://127.0.0.1:8765/anlegg/?nr=12594', null],
+      ['et annet nettsted', 'https://www.example.org/', '/anlegg/?nr=12594&husket=1'],
+      ['et annet opphav for Marin', 'http://localhost:8765/anlegg/?nr=12594', '/anlegg/?nr=12594&husket=1'],
+      ['ingen henvisning', '', '/anlegg/?nr=12594&husket=1'],
+    ])('ser henvisningen fra %s', async (_navn, henvisning, forventet) => {
+      const { adresseVedApning } = await nyttDokument();
+      lagLagring({ [NOKKEL]: '12594' });
+      apnet('http://127.0.0.1:8765/', 'navigate');
+      vi.stubGlobal('document', { referrer: henvisning });
+      expect(adresseVedApning()).toBe(forventet);
     });
 
     it('ser typen fra navigasjonen', async () => {
