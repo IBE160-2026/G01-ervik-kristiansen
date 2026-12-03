@@ -1,0 +1,52 @@
+# Story 2.10 Husket anlegg (Marin)
+
+## 2026-12-03 kl. 19:19 — Fredrik Ervik
+
+### Oppgave
+Fredrik ba om å begynne på Story 2.10 «Husket anlegg» med `bmad-build`. Når Kari åpner Marin, skal hun komme rett til detaljsiden for anlegget hun så sist, med «Sist viste anlegg» og standarduka (FR6b, AD-8, AD-15). Valg underveis:
+- «Jeg bygger, 3 reviewere»: hovedøkten implementerer, og Blind Hunter, Edge Case Hunter og Verification Gap reviewer.
+- uvicorn kjører bare under Chrome-sjekkene.
+- Omdirigeringen skjer i en effekt på forsiden med `router.replace`, og et kort glimt av forsiden er greit.
+- Spec-en beholdes hel.
+
+### Plan
+- Grenen `story/2-10-husket-anlegg` er laget fra main (`4037db8`).
+- Spec: [spec-2-10-husket-anlegg.md](../../_bmad-output/implementation-artifacts/spec-2-10-husket-anlegg.md), med baseline `4869dc4`, låst del og matrise med ni rader.
+- `lib/husketAnlegg.ts` lagrer, leser og glemmer nummeret og avgjør adressen ved åpning ut fra `performance.getEntriesByType('navigation')`. Et flagg på modulnivå gjør at det bare skjer én gang per dokument.
+- `components/Apning.tsx` ligger på forsiden. `Detaljer.tsx` husker svaret, glemmer ved 404 og viser «Sist viste anlegg» ved `husket=1`.
+- Enhetstester, Chrome mot bygget, review med tre reviewere, rettinger og så commit.
+
+### Resultat
+- **Commit `b026c85`** «Lar Marin huske sist viste anlegg (Story 2.10)» på `story/2-10-husket-anlegg`. Den er ikke pushet. Spec-en står som `done` og sprint-status som `review`.
+- **Kode:**
+  - `frontend/src/lib/husketAnlegg.ts` (ny): `huskAnlegg`, `husketNr`, `glemAnlegg` og `adresseVedApning`.
+  - `frontend/src/components/Apning.tsx` (ny), og `<Apning />` i `app/page.tsx`.
+  - `Detaljer.tsx`: lagrer etter hvert innebygd svar, glemmer ved 404 og viser «Sist viste anlegg» (`caption`, `ink-secondary`) over tittelen.
+  - `tekster.ts`: `detaljside.sistViste`. README: setningen om frontendtestene.
+- **Rettet underveis:** `/#sok` åpnet i ny fane sendte videre til anlegget. Det brøt den låste regelen «uten `sok` i adressen», så nå gir det forsiden med fokus i søkefeltet.
+- **Tester:** `tests/husketAnlegg.test.ts` (ny), `tests/husketkobling.test.tsx` (ny, fra review) og `detaljside.test.tsx`. `npm test` har 427 grønne tester i 19 filer, og `tsc` og `npm run build` går uten feil. Koblingstestene fanget alle seks bevisste feil:
+  - uten `<Apning />`;
+  - `push` i stedet for `replace`;
+  - `husket === 'true'`;
+  - uten `husket={husket}`;
+  - uten `huskAnlegg`;
+  - uten `glemAnlegg`.
+- **Chrome mot bygget** (skript i scratchpad, port 8765):
+  - `huskesjekk.mjs`: 58 sjekker, 0 feil. Den dekker alle ni matriseradene, AC 1–5 og `/#sok`, og ble kjørt på nytt etter rettingene.
+  - 2.7-sjekken: 265 sjekker. 2.8-grafsjekken: 1 403. 2.9-sjekken: 72. Alle uten feil.
+  - 2.7-sjekken åpnet `/` etter å ha vist anlegg og ventet forsiden. Nå glemmer den det huskede anlegget først.
+- **Minne:** Claude Code stoppet serveren og 2.7- og 2.8-sjekkene én gang fordi maskinen hadde for lite minne. Fredrik ba om å starte serveren igjen, og alt ble kjørt på nytt. Serveren er stoppet.
+- **Review, 18 funn:**
+  - Rettet (patch): tester for koblingen i komponentene (V1, V2, V3, B7), `SOKEFELT_ID` i stedet for `'#sok'` (B2), typen `Apning` heter nå `Apningsinfo` (B8), og manglende lagring i testene for `glemAnlegg` (B9).
+  - Utsatt (`deferred-work.md`): Chrome-skriptene ligger utenfor repoet (B6).
+  - Avvist som `false`: B5, B10, E1.
+  - Avvist som `low`:
+    - logoen eller «Bytt anlegg» i ny fane, og full sidelasting etter en deploy (B1, E3, E4);
+    - `husket=1` i bokmerker og delte lenker (B3, E5);
+    - siden hopper én linje ved direkte lasting (B4);
+    - ledende nuller ved 404 (E2).
+
+### Åpne punkter
+- Story 2.11: legg samspillet med husket anlegg i README-sjekklisten: ny fane, tilbakeknappen, logoen, «Bytt anlegg», `/#sok`, ny lasting, tilbake/frem, sperret og full lagring (`deferred-work.md`).
+- Sjekk husket anlegg i Firefox og Safari, særlig navigasjonstypen fra `performance`. Bare Chrome er sjekket.
+- Fredrik: avgjør om logoen og «Bytt anlegg» åpnet i ny fane (midtklikk) skal gi forsiden. Nå gir de det huskede anlegget, fordi en ny fane er en åpning etter AD-15. Review avviste dette som `low` (B1, E4).
