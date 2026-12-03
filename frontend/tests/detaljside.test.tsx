@@ -1,8 +1,8 @@
 /**
- * Det detaljsiden viser av et `Detaljsvar`: statusboksen, analyseukevelgeren, ukestabellen,
- * usikkerhetsteksten og reserven, hver for seg og samlet, tegnet til HTML med
- * `renderToStaticMarkup`. Fokus, rulleposisjonen og at fanetittelen følger med ved navigasjon,
- * krever en nettleser og sjekkes for hånd. Hentingen er i `hentdetaljer.test.ts`.
+ * Det detaljsiden viser av et `Detaljsvar`: «Sist viste anlegg», statusboksen,
+ * analyseukevelgeren, ukestabellen, usikkerhetsteksten og reserven, hver for seg og samlet, tegnet
+ * til HTML med `renderToStaticMarkup`. Fokus, rulleposisjonen og at fanetittelen følger med ved
+ * navigasjon, krever en nettleser og sjekkes for hånd. Hentingen er i `hentdetaljer.test.ts`.
  */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -238,10 +238,16 @@ function lagTilstand(endring: Partial<Detaljtilstand>): Detaljtilstand {
   return { ...START, uker: UKER, laster: svar === null && !feilet, ...endring };
 }
 
-/** Hele siden for tilstanden. */
-function tegnSiden(endring: Partial<Detaljtilstand>): string {
+/** Hele siden for tilstanden. Med `husket` er siden åpnet med `husket=1`. */
+function tegnSiden(endring: Partial<Detaljtilstand>, husket = false): string {
   return renderToStaticMarkup(
-    <Detaljvisning tilstand={lagTilstand(endring)} velg={vi.fn()} provIgjen={vi.fn()} tittel={{ current: null }} />,
+    <Detaljvisning
+      tilstand={lagTilstand(endring)}
+      husket={husket}
+      velg={vi.fn()}
+      provIgjen={vi.fn()}
+      tittel={{ current: null }}
+    />,
   );
 }
 
@@ -434,5 +440,25 @@ describe('analyseukevelgeren på siden', () => {
       expect(ferdig).not.toContain('<div class="invisible">');
       expect(ferdig).toMatch(/<\/section><div><h2[^>]*>Lusetall og trend<\/h2><figure>/);
     });
+  });
+});
+
+describe('«Sist viste anlegg»', () => {
+  const VALGT = { ar: 2026, uke: 42 };
+  const SIST_VISTE = '<p class="text-caption text-ink-secondary">Sist viste anlegg</p>';
+
+  it('står over tittelen når siden er åpnet med `husket=1`', () => {
+    const html = tegnSiden({ anlegg: LANGHOLMEN, valgt: VALGT, svar: lagSvar(VARSEL) }, true);
+    expect(html).toContain(`${SIST_VISTE}<h1`);
+    expect(html.match(/Sist viste anlegg/g)).toHaveLength(1);
+  });
+
+  it('står der også mens siden laster og ved feil', () => {
+    expect(tegnSiden({}, true)).toContain(`${SIST_VISTE}<h1`);
+    expect(tegnSiden({ anlegg: LANGHOLMEN, valgt: VALGT, feilet: true }, true)).toContain(`${SIST_VISTE}<h1`);
+  });
+
+  it('står ikke der uten `husket=1`', () => {
+    expect(tegnSiden({ anlegg: LANGHOLMEN, valgt: VALGT, svar: lagSvar(VARSEL) })).not.toContain('Sist viste anlegg');
   });
 });

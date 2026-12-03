@@ -64,9 +64,13 @@ export const tekster = {
     utenNavn: 'Uten navn',
     lokalitetsnr: 'Lokalitetsnr.',
   },
-  /** Detaljsiden `/anlegg/` (`components/Detaljer.tsx`). Tittelen står til anlegget er hentet. */
+  /**
+   * Detaljsiden `/anlegg/` (`components/Detaljer.tsx`). Tittelen står til anlegget er hentet, og
+   * «Sist viste anlegg» står over den når appen har åpnet det huskede anlegget (`husket=1`).
+   */
   detaljside: {
     tittelLaster: 'Anlegg',
+    sistViste: 'Sist viste anlegg',
   },
   /** Analyseukevelgeren (`components/Analyseukevelger.tsx`). Ukene kommer fra API-et. */
   analyseukevelger: {
