@@ -97,6 +97,29 @@ uv run uvicorn marin.api.app:app   # API-et og frontenden på port 8000
 
 Marin er publisert på https://g01-ervik-kristiansen.vercel.app. Vercel bygger appen etter `vercel.json` i rotmappa, med to Vercel Services fra samme adresse: `backend` (FastAPI i `backend/`) får alle adresser under `/api/`, og `frontend` (Next.js-bygget i `frontend/`) får resten. Vercel-prosjektet har Framework Preset «Services» og tom Root Directory (rotmappa i repoet), så Vercel leser `vercel.json`. Vercel publiserer `main` på adressen og lager en forhåndsvisning for hver gren som pushes. Forhåndsvisningene krever innlogging i Vercel.
 
+## Sjekkliste
+
+Testene har ingen nettleser, så dette kontrolleres for hånd, lokalt som én prosess og på Vercel, i Chrome, Firefox og Safari. Story 2.11 legger inn resten av sjekklisten.
+
+### Husket anlegg (FR6b)
+
+Marin husker lokalitetsnummeret til sist viste anlegg i `localStorage` under `marin.sistViste`. Lagringen ses og endres under Lagring eller Application i utviklerverktøyene. Tøm den før du begynner.
+
+- [ ] **Første besøk:** `/` med tom lagring gir forsiden, og den blir stående.
+- [ ] **Lagring:** åpne et anlegg fra søket og bytt analyseuke. `localStorage` har bare `marin.sistViste` med lokalitetsnummeret, og `sessionStorage` og cookies er tomme.
+- [ ] **Åpning:** åpne `/` i en ny fane, med adressefeltet eller et bokmerke. Detaljsiden for anlegget vises med «Sist viste anlegg» over tittelen og analyseuke 2026 uke 42, også når en annen uke var valgt sist.
+- [ ] **Tilbakeknappen** på detaljsiden går ikke til forsiden.
+- [ ] **Bytte uke:** «Sist viste anlegg» blir stående.
+- [ ] **Logoen og «Bytt anlegg»** gir forsiden, og den blir stående. Det gjelder også når de åpnes i en ny fane, med midtklikk eller Ctrl+klikk.
+- [ ] **«Søk / bytt»** på mobil gir forsiden med fokus i søkefeltet, også i en ny fane.
+- [ ] **Søk:** et søk fra toppfeltet gir forsiden med treffene. Det gjør også `/?sok=Breidvika` åpnet i en ny fane.
+- [ ] **Ny lasting** av forsiden sender videre til anlegget.
+- [ ] **Tilbake til forsiden:** gå til forsiden med logoen, så til en annen nettside med adressefeltet, og tilbake. Forsiden blir stående.
+- [ ] **Ukjent nummer:** sett `marin.sistViste` til `99999999` og åpne `/`. Forsiden vises uten feilmelding, og nøkkelen er borte.
+- [ ] **Ugyldig verdi:** `abc` eller tom tekst gir forsiden.
+- [ ] **Sperret lagring:** blokker informasjonskapsler og nettstedsdata for siden i innstillingene til nettleseren. Forsiden og detaljsiden virker, uten feil i konsollen.
+- [ ] **Smal skjerm:** 320 px bredde og 200 % tekst gir ingen vannrett rulling.
+
 ## Data
 
 Lusetallene kommer fra datasettet «Lakselus per fisk» i [BarentsWatch Fiskehelse](https://www.barentswatch.no/fiskehelse/). Det er anleggenes ukentlige rapportering av lakselus til Mattilsynet. Tallene ble lastet ned 27.10.2026 som Excel-uttrekk, ett per år (2025 og 2026). Uttrekkene har alle lokaliteter for laks, ørret og regnbueørret i akvakulturregisteret, unntatt dem på land. Arket «Om datasettet» i hver fil beskriver kolonnene.
