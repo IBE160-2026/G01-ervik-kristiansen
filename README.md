@@ -46,7 +46,7 @@ npm install    # installerer avhengighetene fra package-lock.json (trenger nett 
 npm test       # kjører alle frontendtestene med Vitest
 ```
 
-Testene i `frontend/tests/` sjekker API-klienten, formatet på lusetall, grenser og uker mot de samme vektorene som backend, og at `src/api/schema.ts` er lik det `npm run typer` lager. De tegner også detaljsiden med grafen, fargeforklaringen og analyseukevelgeren til HTML og sjekker tekstene, plasseringen av punktene og linjene i grafen, rekkefølgen, statusfargene, fanetitlene og merkingen for skjermleser, og at et valg i velgeren går videre. I hentingen sjekker de rekkefølgen, ventetiden når analyseuka byttes, og at svar for en uke som ikke lenger er valgt, ikke vises. De sjekker også at designtokenene i `src/app/globals.css` er de samme som i frontmatteren i `_bmad-output/planning-artifacts/ux-designs/ux-Marin-2026-11-11/DESIGN.md`, og at ingen annen fil under `src/` har egne fargekoder, pikselverdier, fontnavn eller klasser med egne verdier i hakeparentes, som `p-[13px]`.
+Testene i `frontend/tests/` sjekker API-klienten, formatet på lusetall, grenser og uker mot de samme vektorene som backend, og at `src/api/schema.ts` er lik det `npm run typer` lager. De tegner også detaljsiden med grafen, fargeforklaringen og analyseukevelgeren til HTML og sjekker tekstene, plasseringen av punktene og linjene i grafen, rekkefølgen, statusfargene, fanetitlene og merkingen for skjermleser, og at et valg i velgeren går videre. I hentingen sjekker de rekkefølgen, ventetiden når analyseuka byttes, og at svar for en uke som ikke lenger er valgt, ikke vises. For husket anlegg sjekker de at bare lokalitetsnummeret lagres, at appen tåler at lagringen mangler eller feiler, og når forsiden sender videre til anlegget. De sjekker også at designtokenene i `src/app/globals.css` er de samme som i frontmatteren i `_bmad-output/planning-artifacts/ux-designs/ux-Marin-2026-11-11/DESIGN.md`, og at ingen annen fil under `src/` har egne fargekoder, pikselverdier, fontnavn eller klasser med egne verdier i hakeparentes, som `p-[13px]`.
 
 Next.js sender anonym telemetri (bruksdata) over nett når `npm run dev` og `npm run build` kjøres. Slik slås den av:
 
@@ -96,6 +96,29 @@ uv run uvicorn marin.api.app:app   # API-et og frontenden på port 8000
 ### På nett
 
 Marin er publisert på https://g01-ervik-kristiansen.vercel.app. Vercel bygger appen etter `vercel.json` i rotmappa, med to Vercel Services fra samme adresse: `backend` (FastAPI i `backend/`) får alle adresser under `/api/`, og `frontend` (Next.js-bygget i `frontend/`) får resten. Vercel-prosjektet har Framework Preset «Services» og tom Root Directory (rotmappa i repoet), så Vercel leser `vercel.json`. Vercel publiserer `main` på adressen og lager en forhåndsvisning for hver gren som pushes. Forhåndsvisningene krever innlogging i Vercel.
+
+## Sjekkliste
+
+Testene har ingen nettleser, så dette kontrolleres for hånd, lokalt som én prosess og på Vercel, i Chrome, Firefox og Safari. Story 2.11 legger inn resten av sjekklisten.
+
+### Husket anlegg (FR6b)
+
+Marin husker lokalitetsnummeret til sist viste anlegg i `localStorage` under `marin.sistViste`. Lagringen ses og endres under Lagring eller Application i utviklerverktøyene. Tøm den før du begynner.
+
+- [ ] **Første besøk:** `/` med tom lagring gir forsiden, og den blir stående.
+- [ ] **Lagring:** åpne et anlegg fra søket og bytt analyseuke. `localStorage` har bare `marin.sistViste` med lokalitetsnummeret, og `sessionStorage` og cookies er tomme.
+- [ ] **Åpning:** åpne `/` i en ny fane, med adressefeltet eller et bokmerke. Detaljsiden for anlegget vises med «Sist viste anlegg» over tittelen og analyseuke 2026 uke 42, også når en annen uke var valgt sist.
+- [ ] **Tilbakeknappen** på detaljsiden går ikke til forsiden.
+- [ ] **Bytte uke:** «Sist viste anlegg» blir stående.
+- [ ] **Logoen og «Bytt anlegg»** gir forsiden, og den blir stående. Det gjelder også når de åpnes i en ny fane, med midtklikk eller Ctrl+klikk.
+- [ ] **«Søk / bytt»** på mobil gir forsiden med fokus i søkefeltet, også i en ny fane.
+- [ ] **Søk:** et søk fra toppfeltet gir forsiden med treffene. Det gjør også `/?sok=Breidvika` åpnet i en ny fane.
+- [ ] **Ny lasting** av forsiden sender videre til anlegget.
+- [ ] **Tilbake til forsiden:** gå til forsiden med logoen, så til en annen nettside med adressefeltet, og tilbake. Forsiden blir stående.
+- [ ] **Ukjent nummer:** sett `marin.sistViste` til `99999999` og åpne `/`. Forsiden vises uten feilmelding, og nøkkelen er borte.
+- [ ] **Ugyldig verdi:** `abc` eller tom tekst gir forsiden.
+- [ ] **Sperret lagring:** blokker informasjonskapsler og nettstedsdata for siden i innstillingene til nettleseren. Forsiden og detaljsiden virker, uten feil i konsollen.
+- [ ] **Smal skjerm:** 320 px bredde og 200 % tekst gir ingen vannrett rulling.
 
 ## Data
 
