@@ -34,3 +34,54 @@ Fredrik ba om å begynne på Story 2.11 «Sjekkliste og tilgjengelighetskontroll
 - Story 2.11: gjennomgangen gjenstår. Det gjelder Chrome og Firefox lokalt, Chrome på Vercel, de åtte bildene i `docs/sjekkliste/`, målingen av detaljsiden (NFR8) og sammenligningen med Vercel (NFR12). Deretter avkrysning, `issues.md`, review med tre reviewere og commit.
 - Vercel har ikke bygget flettingen av PR #20 (`0ff89b1`), så produksjonen mangler 2.10. Fredrik avgjør om det skal deployes på nytt.
 - Grense- og kryssingsetiketten i grafen kan ligge over hverandre også ved 100 % tekst (oppdatert punkt fra 2.8).
+
+## 2026-12-07 kl. 16:28 — Fredrik Ervik
+
+### Oppgave
+Fredrik: «La oss gå til neste steg i prosjektet». Det var gjennomgangen av sjekklisten i Story 2.11, med review og commit. Underveis avgjorde Fredrik at forhåndsvisningen av 2.10 skulle løftes til produksjon («Løft forhåndsvisningen»).
+
+### Plan
+- Regresjon: Chrome-sjekkene fra 2.7–2.10 lokalt.
+- Nye skript i scratchpad:
+  - `pw/sjekkliste.mjs` (Playwright, Chrome og Firefox) for radene i README;
+  - `pw/bilder-tid.mjs` for bildene og tidsmålingen;
+  - `s211/nfr12.py` for svarene fra API-et lokalt og på Vercel.
+- Produksjonen fikk 2.10 med `vercel promote`, og sjekklisten ble kjørt mot den i Chrome.
+- Avkrysning med målrettede endringer (`s211/kryss.py` og `kryss2.py`), review med tre reviewere, rettinger og commit.
+
+### Resultat
+- **Commit `97cb6c2`** «Story 2.11: sjekklisten gjennomgått lokalt og på Vercel». Spec-en står som `done` og sprint-status som `review`. Den er ikke pushet.
+- **Regresjon lokalt i Chrome:** 2.7 265, 2.8 1 403, 2.9 72 og 2.10 64 sjekker, ingen feil.
+- **Sjekklisteskriptet lokalt:** 738 sjekker i Chrome 158 og Firefox 148 (Playwrights utgave). Den eneste feilen er advarsler i Firefox når skriptet navigerer bort mens forsiden forhåndslastes. Sidene gir ingen advarsler når de får laste ferdig.
+- **Husket anlegg i Firefox** (`husk-pw.mjs`): 67 av 69, de samme to som 2026-12-04.
+- **Produksjonen:**
+  - Flettingen av PR #20 (`0ff89b1`) var aldri bygget. Fredrik valgte å løfte forhåndsvisningen av `d3ae778`, som har samme tre, med `vercel promote`. Den nye produksjonsdeployen er `dpl_75nGf8FTXRbgiP1xSj9DcyQ5YpVq`.
+  - Mot produksjonen i Chrome: sjekklisteskriptet 320, 2.7 265, 2.9 72 og 2.10 64 sjekker, ingen feil. Den første kjøringen stoppet på en nettverksfeil og ble kjørt på nytt.
+- **NFR12:**
+  - 127 svar fra API-et er like lokalt og på Vercel.
+  - Vercel-prosjektet har ingen miljøvariabler (`vercel env ls`), og repoet har ingen hemmeligheter.
+  - Testene: 1 028 i backend og 435 i frontend.
+- **NFR8:** median 544 ms i Chrome og 521 ms i Firefox til statusteksten, grafen og tabellen er tegnet. Maskinen har Intel Core i7-8565U og 16 GB minne.
+- **Bildene:** åtte bilder av statusboksene i `docs/sjekkliste/`, tatt i Chrome med simulering av gråtoner og deuteranopi.
+- **README:** 89 rader er krysset av med 2026-12-07, og 7 står åpne:
+  - FR6b (3) venter på Epic 3;
+  - etikettene i grafen har avvik;
+  - gråtoner, deuteranopi, skjermleser og Safari er til gruppen.
+- **Review:** 44 funn, 35 rader i triageloggen: 20 rettet, 2 utsatt og 13 avvist. Rettingene:
+  - Meldingen om ingen treff gav 156 px vannrett rulling ved 320 px med en lang søketekst. Den bryter nå lange ord (`wrap-anywhere`).
+  - Fargeforklaringen bruker kolonnen `auto` i stedet for `max-content`, så merkene har minstebredde som DESIGN.md sier. Testen krever også avstanden mellom merket og linja.
+  - Nye rader i README: «Fargeforklaringen», «Full lagring» og «Safari».
+  - Merknader i README om hvordan sperret lagring, piltastene og hemmelighetene er kontrollert, og et unntak for 200 % tekst.
+  - Grafen er med i tidsmålingen.
+  - Utsatt i `deferred-work.md`: årsaken til at `0ff89b1` ikke ble bygget, og at skriptene ligger utenfor repoet.
+- **issues.md:**
+  - Lukket: gjennomgangen av 2.11 og produksjonen uten 2.10.
+  - Oppdatert: Firefox-punktene for 2.8 og 2.9.
+  - Nye punkter: gruppens rader, FR6b (3) og ny kontroll mot Vercel etter fletting.
+
+### Åpne punkter
+- Gruppen vurderer bildene i gråtoner og med deuteranopi, prøver med ekte skjermleser og sjekker Safari.
+- Epic 3: kryss av FR6b (3) når opplasting finnes.
+- Etter fletting av 2.11: se at flettingen bygges på Vercel, og kjør `pw/sjekkliste.mjs` mot produksjonen igjen.
+- Etikettene i grafen kan ligge over hverandre (punktet fra 2.8).
+
