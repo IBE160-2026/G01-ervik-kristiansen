@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-18-2026 13:39
-last_updated: 12-04-2026 09:12
+last_updated: 12-07-2026 16:27
 project: Marin
 project_key: NOKEY
 tracking_system: file-system
@@ -56,7 +56,7 @@ development_status:
   2-8-trendgraf: done
   2-9-bytte-analyseuke: done
   2-10-husket-anlegg: done
-  2-11-sjekkliste-og-tilgjengelighetskontroll: in-progress
+  2-11-sjekkliste-og-tilgjengelighetskontroll: review
   epic-2-retrospective: optional
 
   epic-3: backlog
