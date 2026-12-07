@@ -50,7 +50,7 @@ Fredrik: «La oss gå til neste steg i prosjektet». Det var gjennomgangen av sj
 - Avkrysning med målrettede endringer (`s211/kryss.py` og `kryss2.py`), review med tre reviewere, rettinger og commit.
 
 ### Resultat
-- **Commit `97cb6c2`** «Story 2.11: sjekklisten gjennomgått lokalt og på Vercel». Spec-en står som `done` og sprint-status som `review`. Den er ikke pushet.
+- **Commit `97cb6c2`** «Story 2.11: sjekklisten gjennomgått lokalt og på Vercel». Spec-en står som `done` og sprint-status som `review`. Fredrik ba om push og PR: grenen er pushet, og PR #21 til `main` er opprettet (https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/21).
 - **Regresjon lokalt i Chrome:** 2.7 265, 2.8 1 403, 2.9 72 og 2.10 64 sjekker, ingen feil.
 - **Sjekklisteskriptet lokalt:** 738 sjekker i Chrome 158 og Firefox 148 (Playwrights utgave). Den eneste feilen er advarsler i Firefox når skriptet navigerer bort mens forsiden forhåndslastes. Sidene gir ingen advarsler når de får laste ferdig.
 - **Husket anlegg i Firefox** (`husk-pw.mjs`): 67 av 69, de samme to som 2026-12-04.
