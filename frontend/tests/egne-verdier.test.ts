@@ -29,6 +29,10 @@ const TILLATT: readonly string[] = [
   // Kanten på 2px på statusboksen og på den gule og den grå symbolsirkelen (`status-box-*` og
   // `status-symbol-badge`). DESIGN.md har ingen tokens for kantbredder (Story 2.7).
   'border-2',
+  // Kolonnene i fargeforklaringen på desktop: merkene får bredden til det bredeste merket, men kan
+  // bli smalere og bryte linje (minstebredde, DESIGN.md), og linjene får resten. Bredder fra
+  // innholdet er ingen designverdi, og DESIGN.md har ingen tokens for rutenett (Story 2.11).
+  'grid-cols-[auto_1fr]',
 ];
 
 /** Fontnavnene i `--font-sans`, uten anførselstegn, for eksempel `Segoe UI` og `Arial`. */

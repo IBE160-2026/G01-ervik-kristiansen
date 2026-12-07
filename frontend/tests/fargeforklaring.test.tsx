@@ -32,6 +32,19 @@ describe('fargeforklaringen', () => {
     }
   });
 
+  it('har merkene i en egen kolonne på desktop, så linjene begynner på samme sted', () => {
+    const ul = /^<ul class="([^"]*)"/.exec(html)?.[1] ?? '';
+    // Rutenettet, kolonnene med minstebredde for merkene, og avstanden mellom merket og linja.
+    // Radene arver avstanden gjennom `subgrid`.
+    expect(ul.split(' ')).toEqual(
+      expect.arrayContaining(['desktop:grid', 'desktop:grid-cols-[auto_1fr]', 'desktop:gap-x-control-x']),
+    );
+    for (const li of html.match(/<li class="[^"]*"/g) ?? []) {
+      expect(li).toContain('desktop:col-span-2 desktop:grid desktop:grid-cols-subgrid');
+    }
+    expect(html.match(/<li class=/g)).toHaveLength(4);
+  });
+
   it('har merkene i vanlig størrelse', () => {
     expect(html.match(/\btext-pill(?!-)/g)).toHaveLength(4);
     expect(html).not.toContain('text-pill-xs');

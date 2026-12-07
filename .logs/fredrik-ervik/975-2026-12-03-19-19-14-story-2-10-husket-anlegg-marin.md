@@ -59,3 +59,25 @@ Fredrik ba om å begynne på Story 2.10 «Husket anlegg» med `bmad-build`. Når
 - ~~Story 2.11: legg samspillet med husket anlegg i README-sjekklisten.~~ Løst 2026-12-03 i `24f1c56`.
 - Sjekk husket anlegg i Firefox og Safari, særlig navigasjonstypen fra `performance`. Bare Chrome er sjekket. Gjenstår: fullfør `npx playwright install firefox webkit` med `PLAYWRIGHT_BROWSERS_PATH` i scratchpad, start serveren og kjør `husk-pw.mjs`. Ekte Safari krever iPhone eller Mac.
 - ~~Fredrik: avgjør om logoen og «Bytt anlegg» åpnet i ny fane skal gi forsiden.~~ Løst 2026-12-03 i `2687f45`: de gir forsiden.
+
+## 2026-12-05 kl. 13:43 — Fredrik Ervik
+
+### Oppgave
+Oppfølging etter flettingen av PR #20: sett 2.10 til done og sjekk husket anlegg i Firefox (åpent punkt fra 2026-12-03). Fredrik: «la webkit være kjør bare firefox».
+
+### Plan
+- `7cb27a1` setter 2.10 til done i sprint-status, på grenen for 2.11.
+- `pw/husk-pw.mjs` i scratchpad kjøres med Playwright og Firefox mot bygget lokalt.
+
+### Resultat
+- PR #20 er flettet til main som `0ff89b1` (2026-12-04 kl. 08:45). `7cb27a1` setter 2.10 til done.
+- **Vercel:** `0ff89b1` har ingen status, deploy eller check-run, mens flettingene av PR #17–#19 fikk status innen omtrent ett minutt. Produksjonen kjører fortsatt bygget uten 2.10.
+- **Firefox:** 67 av 69 sjekker OK. De to andre:
+  - Firefox erstatter `about:blank` i historikken, så tilbake fra det første anlegget gir ikke `about:blank`. Forventningen i skriptet var Chrome-spesifikk, og kravet holder.
+  - `page.reload` i Playwright gir navigasjonstypen `navigate` i Firefox, ikke `reload`. Siden sendte likevel riktig videre. En ekte F5 i Firefox er ikke prøvd.
+- WebKit er utelatt. Ekte Safari krever iPhone eller Mac.
+- Story 2.11 fortsetter i [974-…-story-2-11-sjekkliste-og-tilgjengelighetskontroll-marin.md](974-2026-12-05-13-43-59-story-2-11-sjekkliste-og-tilgjengelighetskontroll-marin.md).
+
+### Åpne punkter
+- Vercel har ikke bygget `0ff89b1`, så produksjonen mangler 2.10.
+- Husket anlegg: prøv en ekte F5 i Firefox, og sjekk i Safari.

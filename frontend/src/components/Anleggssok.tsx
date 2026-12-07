@@ -10,8 +10,11 @@ import { tekster } from '@/tekster';
 import { Sokeskjema } from './Sokeskjema';
 import { Treffliste } from './Treffliste';
 
-/** Klassene for meldingen under feltet ved ingen treff og ved feil. */
-const MELDING = 'mt-heading-gap';
+/**
+ * Klassene for meldingen under feltet ved ingen treff og ved feil. Meldingen gjentar søketeksten,
+ * så et langt ord uten mellomrom brytes, ellers ruller siden vannrett ved 320 px (Story 2.11).
+ */
+const MELDING = 'mt-heading-gap wrap-anywhere';
 
 /**
  * Søket på forsiden: skjemaet, meldingen og treflisten. Søket står i adressen som `/?sok=…`,
