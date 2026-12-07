@@ -26,3 +26,4 @@ Fredrik: «La oss gå til neste steg i prosjektet», etter at han flettet PR #21
 
 ### Åpne punkter
 - Story 3.4: `POST /api/prognose` må gi 422, ikke 500, når kjernen avviser serien eller uka i bodyen. Det gjelder ugyldig ISO-uke, duplikatuker, negative eller svært store lusetall og tom serie. Modellene i 3.1 sjekker bare formen (review B1, E1–E4).
+- Fredrik ba om at PR-en til `main` fra `story/3-1-api-kontrakten-for-opplasting` lages 2026-12-08, ikke i dag.
