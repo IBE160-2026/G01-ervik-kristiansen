@@ -78,10 +78,10 @@ Fredrik: «La oss gå til neste steg i prosjektet». Det var gjennomgangen av sj
   - Lukket: gjennomgangen av 2.11 og produksjonen uten 2.10.
   - Oppdatert: Firefox-punktene for 2.8 og 2.9.
   - Nye punkter: gruppens rader, FR6b (3) og ny kontroll mot Vercel etter fletting.
+- **Etter fletting:** Fredrik flettet PR #21 (`3f0df53`). Vercel bygget flettingen, og produksjonen serverer fargeforklaringen i rutenett. Sjekklisteskriptet ga 369 sjekker uten feil mot produksjonen i Chrome. README er oppdatert med dette på grenen for 3.1.
 
 ### Åpne punkter
 - Gruppen vurderer bildene i gråtoner og med deuteranopi, prøver med ekte skjermleser og sjekker Safari.
 - Epic 3: kryss av FR6b (3) når opplasting finnes.
-- Etter fletting av 2.11: se at flettingen bygges på Vercel, og kjør `pw/sjekkliste.mjs` mot produksjonen igjen.
 - Etikettene i grafen kan ligge over hverandre (punktet fra 2.8).
 
