@@ -166,6 +166,97 @@
           }
         }
       }
+    },
+    "/api/opplasting": {
+      "post": {
+        "summary": "Last opp en fil",
+        "description": "Leser fila i bodyen og gir anleggene i den, eller feilene i fila (FR21–FR24, AD-13).\n\nSvaret er alltid HTTP 200 med `Opplastingssvar`. Har fila minst én feil, er `anlegg` tom.",
+        "operationId": "last_opp",
+        "parameters": [
+          {
+            "name": "filnavn",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Filnavn"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Opplastingssvar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/prognose": {
+      "post": {
+        "summary": "Hent prognosen for opplastede data",
+        "description": "Prognosen for et anlegg fra en opplastet fil, med området og analyseuka i bodyen (FR25, FR25a).\n\n`omrade` er `sor` eller `nord`, og serveren utleder ikke området på nytt. Et annet område,\nsom `ukjent`, gir 422 (AD-13).",
+        "operationId": "prognose_for_opplastet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Prognoseforesporsel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detaljsvar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -358,6 +449,32 @@
         "title": "Farge",
         "description": "Statusfargen (AD-7). Frontend velger farge og stil bare fra denne koden."
       },
+      "Feil": {
+        "properties": {
+          "rad": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rad"
+          },
+          "melding": {
+            "type": "string",
+            "title": "Melding"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rad",
+          "melding"
+        ],
+        "title": "Feil",
+        "description": "Én feil i en opplastet fil.\n\n`rad` er radnummeret som i regnearket, der overskriften er rad 1, og null når feilen\ngjelder hele fila. `melding` er hele linja, med «Rad N: » foran når feilen har en rad."
+      },
       "Feilsvar": {
         "properties": {
           "detail": {
@@ -480,6 +597,145 @@
         "title": "Kryssing",
         "description": "Kryssingsuka, med etiketten i grafen, for eksempel «✕ Varsel uke 44».\n\n`uke` er den første uka fra a + 1 til a + 6 (a er analyseuka) der trenden når grensen,\naltså den samme som i `estimert_uke`. Trenden kan være på eller over grensen også i\ntidligere uker i grafen."
       },
+      "OpplastetAnlegg": {
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/AnleggInfo"
+          },
+          "serie": {
+            "$ref": "#/components/schemas/Serie"
+          },
+          "omrade_utledet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sor",
+                  "nord"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Omrade Utledet"
+          },
+          "omrade_tekst": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Omrade Tekst"
+          },
+          "analyseuker": {
+            "items": {
+              "$ref": "#/components/schemas/Uke"
+            },
+            "type": "array",
+            "title": "Analyseuker"
+          },
+          "standard_analyseuke": {
+            "$ref": "#/components/schemas/Uke"
+          }
+        },
+        "type": "object",
+        "required": [
+          "info",
+          "serie",
+          "omrade_utledet",
+          "omrade_tekst",
+          "analyseuker",
+          "standard_analyseuke"
+        ],
+        "title": "OpplastetAnlegg",
+        "description": "Et anlegg fra en opplastet fil, med alt frontend trenger for å be om prognosen.\n\n`omrade_utledet` er null når fila ikke har et kjent fylke, og da velger brukeren område.\n`omrade_tekst` er linja med fylket og området, for eksempel «Område: Trøndelag – grense\nsom for sør», og null sammen med `omrade_utledet`. `analyseuker` er alle ukene fra første\ntil siste rad i fila, nyeste først, og `standard_analyseuke` er den nyeste."
+      },
+      "Opplastingssvar": {
+        "properties": {
+          "filnavn": {
+            "type": "string",
+            "title": "Filnavn"
+          },
+          "anlegg": {
+            "items": {
+              "$ref": "#/components/schemas/OpplastetAnlegg"
+            },
+            "type": "array",
+            "title": "Anlegg"
+          },
+          "feil": {
+            "items": {
+              "$ref": "#/components/schemas/Feil"
+            },
+            "type": "array",
+            "title": "Feil"
+          },
+          "antall_feil": {
+            "type": "integer",
+            "title": "Antall Feil"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filnavn",
+          "anlegg",
+          "feil",
+          "antall_feil"
+        ],
+        "title": "Opplastingssvar",
+        "description": "Svaret på en opplastet fil, alltid med HTTP 200 (AD-13).\n\nHar fila minst én feil, er `anlegg` tom. `feil` har høyst de 20 første feilene, sortert\npå rad, og `antall_feil` er alle."
+      },
+      "Prognoseforesporsel": {
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/AnleggInfo"
+          },
+          "serie": {
+            "$ref": "#/components/schemas/Serie"
+          },
+          "omrade": {
+            "type": "string",
+            "enum": [
+              "sor",
+              "nord"
+            ],
+            "title": "Omrade"
+          },
+          "analyseuke": {
+            "$ref": "#/components/schemas/Uke"
+          }
+        },
+        "type": "object",
+        "required": [
+          "info",
+          "serie",
+          "omrade",
+          "analyseuke"
+        ],
+        "title": "Prognoseforesporsel",
+        "description": "Bodyen i `POST /api/prognose`: et anlegg fra `Opplastingssvar`, området og analyseuka.\n\n`omrade` er `omrade_utledet` når fila har et kjent fylke, ellers det brukeren valgte.\nServeren utleder ikke området på nytt (AD-13)."
+      },
+      "Serie": {
+        "properties": {
+          "tellinger": {
+            "items": {
+              "$ref": "#/components/schemas/Telling"
+            },
+            "type": "array",
+            "title": "Tellinger"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tellinger"
+        ],
+        "title": "Serie",
+        "description": "Tellingene for ett anlegg, sortert stigende, med én telling per rad i kilden."
+      },
       "Status": {
         "properties": {
           "farge": {
@@ -553,6 +809,31 @@
         ],
         "title": "Tabellrad",
         "description": "En uke i ukestabellen. `verdi` er null når uka ikke er telt."
+      },
+      "Telling": {
+        "properties": {
+          "uke": {
+            "$ref": "#/components/schemas/Uke"
+          },
+          "verdi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uke",
+          "verdi"
+        ],
+        "title": "Telling",
+        "description": "Én uke i en serie. `verdi` er null når uka står i kilden uten telling."
       },
       "Uke": {
         "properties": {

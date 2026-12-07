@@ -21,6 +21,14 @@ TILLATT = "http://localhost:3000"
 SOK = "/api/anlegg?q=hitra"
 ANLEGG = "/api/anlegg/10560"
 PROGNOSE = "/api/anlegg/10560/prognose?ar=2026&uke=42"
+OPPLASTING = "/api/opplasting?filnavn=lus.xlsx"
+PROGNOSE_OPPLASTET = "/api/prognose"
+BODY = {
+    "info": {"lokalitetsnr": None, "navn": None, "kommune": None, "fylke": None},
+    "serie": {"tellinger": [{"uke": {"ar": 2026, "uke": 42}, "verdi": 0.28}]},
+    "omrade": "sor",
+    "analyseuke": {"ar": 2026, "uke": 42},
+}
 
 
 @pytest.fixture(scope="module")
@@ -61,11 +69,46 @@ def test_ugyldig_parameter_gir_422(klient, sti):
     assert klient.get(sti).status_code == 422
 
 
+# Rutene for opplasting (Epic 3, AD-13)
+
+
+RA_FIL = {"content": b"PK\x03\x04", "headers": {"Content-Type": "application/octet-stream"}}
+
+
+def test_opplasting_svarer_501_til_den_er_bygd(klient):
+    svar = klient.post(OPPLASTING, **RA_FIL)
+    assert svar.status_code == 501
+    assert "3.2" in svar.json()["detail"]
+
+
+@pytest.mark.parametrize("sti", ["/api/opplasting", "/api/opplasting?filnavn="])
+def test_opplasting_uten_filnavn_gir_422(klient, sti):
+    svar = klient.post(sti, **RA_FIL)
+    assert svar.status_code == 422
+    assert [feil["loc"] for feil in svar.json()["detail"]] == [["query", "filnavn"]]
+
+
+def test_prognose_for_opplastede_data_svarer_501_til_den_er_bygd(klient):
+    svar = klient.post(PROGNOSE_OPPLASTET, json=BODY)
+    assert svar.status_code == 501
+    assert "3.4" in svar.json()["detail"]
+
+
+@pytest.mark.parametrize("omrade", ["ukjent", "Sor"])
+def test_prognose_med_ukjent_omrade_gir_422(klient, omrade):
+    svar = klient.post(PROGNOSE_OPPLASTET, json=BODY | {"omrade": omrade})
+    assert svar.status_code == 422
+    assert [feil["loc"] for feil in svar.json()["detail"]] == [["body", "omrade"]]
+
+
 # CORS (AD-9)
 
 
-def forhandsforesporsel(klient, opphav):
-    return klient.options(PROGNOSE, headers={"Origin": opphav, "Access-Control-Request-Method": "GET"})
+def forhandsforesporsel(klient, opphav, sti=PROGNOSE, metode="GET"):
+    hoder = {"Origin": opphav, "Access-Control-Request-Method": metode}
+    if metode == "POST":
+        hoder["Access-Control-Request-Headers"] = "content-type"
+    return klient.options(sti, headers=hoder)
 
 
 def test_cors_tillater_localhost_3000(klient):
@@ -76,12 +119,27 @@ def test_cors_tillater_localhost_3000(klient):
     assert svar.headers["access-control-allow-origin"] == TILLATT
 
 
+@pytest.mark.parametrize("sti", [OPPLASTING, PROGNOSE_OPPLASTET])
+def test_cors_tillater_post_med_content_type_fra_localhost_3000(klient, sti):
+    svar = forhandsforesporsel(klient, TILLATT, sti, "POST")
+    assert svar.status_code == 200
+    assert svar.headers["access-control-allow-origin"] == TILLATT
+    assert "POST" in svar.headers["access-control-allow-methods"]
+    assert "content-type" in svar.headers["access-control-allow-headers"].lower()
+    innhold = {"content": RA_FIL["content"]} if sti == OPPLASTING else {"json": BODY}
+    post = klient.post(sti, **innhold, headers={"Origin": TILLATT})
+    assert post.headers["access-control-allow-origin"] == TILLATT
+
+
 @pytest.mark.parametrize(
     "opphav", ["http://127.0.0.1:3000", "http://localhost:3001", "https://localhost:3000", "http://localhost"]
 )
 def test_cors_tillater_ikke_andre_opphav(klient, opphav):
     assert "access-control-allow-origin" not in klient.get(ANLEGG, headers={"Origin": opphav}).headers
     assert "access-control-allow-origin" not in forhandsforesporsel(klient, opphav).headers
+    assert "access-control-allow-origin" not in forhandsforesporsel(klient, opphav, OPPLASTING, "POST").headers
+    post = klient.post(PROGNOSE_OPPLASTET, json=BODY, headers={"Origin": opphav})
+    assert "access-control-allow-origin" not in post.headers
 
 
 # Skjemaet (AD-3)
@@ -113,9 +171,18 @@ def test_openapi_json_ligger_i_backend():
     assert (openapifil().parent / "pyproject.toml").is_file()
 
 
-def test_skjemaet_har_de_tre_rutene_med_parametere_og_svarmodell():
+def test_skjemaet_har_de_fem_rutene():
+    assert {sti: set(metoder) for sti, metoder in app.openapi()["paths"].items()} == {
+        "/api/anlegg": {"get"},
+        "/api/anlegg/{lokalitetsnr}": {"get"},
+        "/api/anlegg/{lokalitetsnr}/prognose": {"get"},
+        "/api/opplasting": {"post"},
+        "/api/prognose": {"post"},
+    }
+
+
+def test_skjemaet_har_get_rutene_med_parametere_og_svarmodell():
     stier = app.openapi()["paths"]
-    assert set(stier) == {"/api/anlegg", "/api/anlegg/{lokalitetsnr}", "/api/anlegg/{lokalitetsnr}/prognose"}
 
     def parametere(sti):
         return {p["name"]: (p["in"], p["required"], p["schema"]["type"]) for p in stier[sti]["get"]["parameters"]}
@@ -151,14 +218,55 @@ def test_skjemaet_har_404_for_et_ukjent_anlegg(sti):
     assert (feilsvar["properties"]["detail"]["type"], feilsvar["required"]) == ("string", ["detail"])
 
 
+def test_skjemaet_har_opplastingen_med_raa_fil_og_svarmodell():
+    rute = app.openapi()["paths"]["/api/opplasting"]["post"]
+    assert [(p["name"], p["in"], p["required"], p["schema"]["type"]) for p in rute["parameters"]] == [
+        ("filnavn", "query", True, "string")
+    ]
+    assert rute["requestBody"] == {
+        "required": True,
+        "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
+    }
+    assert rute["responses"]["200"]["content"]["application/json"]["schema"] == {
+        "$ref": "#/components/schemas/Opplastingssvar"
+    }
+    # 501 er midlertidig og står ikke i skjemaet.
+    assert set(rute["responses"]) == {"200", "422"}
+
+
+def test_skjemaet_har_prognosen_for_opplastede_data_med_body_og_svarmodell():
+    rute = app.openapi()["paths"]["/api/prognose"]["post"]
+    assert "parameters" not in rute
+    assert rute["requestBody"]["required"] is True
+    assert rute["requestBody"]["content"] == {
+        "application/json": {"schema": {"$ref": "#/components/schemas/Prognoseforesporsel"}}
+    }
+    svarmodell = rute["responses"]["200"]["content"]["application/json"]["schema"]
+    assert svarmodell == {"$ref": "#/components/schemas/Detaljsvar"}
+    assert set(rute["responses"]) == {"200", "422"}
+
+
 def test_soket_har_ikke_404_i_skjemaet():
     assert set(app.openapi()["paths"]["/api/anlegg"]["get"]["responses"]) == {"200", "422"}
 
 
 def test_lusetall_er_number_i_skjemaet_til_appen():
     skjemaer = app.openapi()["components"]["schemas"]
-    for modell, felt in [("Tabellrad", "verdi"), ("Grafpunkt", "malt"), ("Grafpunkt", "trend"), ("Grafpunkt", "grense")]:
+    for modell, felt in [
+        ("Tabellrad", "verdi"),
+        ("Grafpunkt", "malt"),
+        ("Grafpunkt", "trend"),
+        ("Grafpunkt", "grense"),
+        ("Telling", "verdi"),
+    ]:
         assert skjemaer[modell]["properties"][felt]["anyOf"] == [{"type": "number"}, {"type": "null"}]
+
+
+def test_hver_modell_har_ett_skjema_ogsaa_i_body():
+    # Uten ett skjema for lusetall ville FastAPI laget Telling-Input og Telling-Output, og
+    # verdi ville blitt number | string i frontend-typene.
+    skjemaer = app.openapi()["components"]["schemas"]
+    assert not [navn for navn in skjemaer if navn.endswith(("-Input", "-Output"))]
 
 
 def test_alle_feltene_er_paakrevd_ogsaa_de_som_kan_vaere_null():

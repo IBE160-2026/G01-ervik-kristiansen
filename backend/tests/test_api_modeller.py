@@ -1,4 +1,4 @@
-"""Tester for Pydantic-modellene i marin.api.modeller (AD-3, AD-6, AD-7)."""
+"""Tester for Pydantic-modellene i marin.api.modeller (AD-3, AD-6, AD-7, AD-13)."""
 
 import json
 from dataclasses import fields
@@ -12,15 +12,22 @@ from marin.api.modeller import (
     Anleggsvar,
     Detaljsvar,
     EstimertUke,
+    Feil,
     Graf,
     Grafpunkt,
     Kryssing,
+    OpplastetAnlegg,
+    Opplastingssvar,
+    Prognoseforesporsel,
+    Serie,
     Status,
     Tabellrad,
+    Telling,
     Uke,
 )
 from marin.kjerne import modeller as kjerne
 from marin.kjerne import status as kjernestatus
+from marin.kjerne.omrade import Omrade
 from marin.kjerne.status import Arsak, Farge
 
 U42 = Uke(ar=2026, uke=42)
@@ -103,7 +110,13 @@ def test_ikke_telt_er_null():
 
 @pytest.mark.parametrize(
     ("modell", "kjernetype"),
-    [(Uke, kjerne.Uke), (AnleggInfo, kjerne.AnleggInfo), (EstimertUke, kjernestatus.EstimertUke)],
+    [
+        (Uke, kjerne.Uke),
+        (AnleggInfo, kjerne.AnleggInfo),
+        (Telling, kjerne.Telling),
+        (Serie, kjerne.Serie),
+        (EstimertUke, kjernestatus.EstimertUke),
+    ],
 )
 def test_feltnavnene_er_like_kjernens(modell, kjernetype):
     assert list(modell.model_fields) == [f.name for f in fields(kjernetype)]
@@ -115,6 +128,17 @@ def test_modellene_lages_direkte_fra_kjernens_typer():
     assert AnleggInfo.model_validate(info) == KARVIK
     estimert = kjernestatus.EstimertUke(kjerne.Uke(2026, 46), 4)
     assert EstimertUke.model_validate(estimert) == EstimertUke(uke=Uke(ar=2026, uke=46), uker_til=4)
+
+
+def test_serien_lages_direkte_fra_kjernens_serie():
+    serie = kjerne.Serie(
+        (kjerne.Telling(kjerne.Uke(2026, 41), None), kjerne.Telling(kjerne.Uke(2026, 42), Decimal("0.28")))
+    )
+    assert Serie.model_validate(serie) == SERIE
+    assert json.loads(Serie.model_validate(serie).model_dump_json())["tellinger"][0] == {
+        "uke": {"ar": 2026, "uke": 41},
+        "verdi": None,
+    }
 
 
 def test_anleggsinfo_uten_felt_gir_null_i_alle_feltene():
@@ -191,3 +215,103 @@ def test_anleggsvar_har_anlegget_under_anlegg():
         "analyseuker": [{"ar": 2026, "uke": 42}, {"ar": 2026, "uke": 41}],
         "standard_analyseuke": {"ar": 2026, "uke": 42},
     }
+
+
+# Opplasting (AD-3, AD-13)
+
+
+SERIE = Serie(tellinger=[Telling(uke=Uke(ar=2026, uke=41), verdi=None), Telling(uke=U42, verdi=Decimal("0.28"))])
+UKJENT_ANLEGG = AnleggInfo(lokalitetsnr=None, navn=None, kommune=None, fylke=None)
+
+
+def opplastet(**felt):
+    verdier = {
+        "info": KARVIK,
+        "serie": SERIE,
+        "omrade_utledet": Omrade.NORD,
+        "omrade_tekst": "Område: Troms – grense som for nord",
+        "analyseuker": [U42, Uke(ar=2026, uke=41)],
+        "standard_analyseuke": U42,
+    }
+    return OpplastetAnlegg(**(verdier | felt))
+
+
+def test_opplastingssvar_har_minsteformen_i_ad_3():
+    svar = Opplastingssvar(filnavn="lus.xlsx", anlegg=[opplastet()], feil=[], antall_feil=0)
+    assert json.loads(svar.model_dump_json()) == {
+        "filnavn": "lus.xlsx",
+        "anlegg": [
+            {
+                "info": {"lokalitetsnr": 10560, "navn": "Kårvik", "kommune": "TROMSØ", "fylke": "Troms"},
+                "serie": {
+                    "tellinger": [
+                        {"uke": {"ar": 2026, "uke": 41}, "verdi": None},
+                        {"uke": {"ar": 2026, "uke": 42}, "verdi": 0.28},
+                    ]
+                },
+                "omrade_utledet": "nord",
+                "omrade_tekst": "Område: Troms – grense som for nord",
+                "analyseuker": [{"ar": 2026, "uke": 42}, {"ar": 2026, "uke": 41}],
+                "standard_analyseuke": {"ar": 2026, "uke": 42},
+            }
+        ],
+        "feil": [],
+        "antall_feil": 0,
+    }
+
+
+def test_feil_uten_rad_gir_null():
+    svar = Opplastingssvar(
+        filnavn="lus.csv",
+        anlegg=[],
+        feil=[Feil(rad=None, melding="Fila er større enn 4 MB."), Feil(rad=9, melding="Rad 9: …")],
+        antall_feil=2,
+    )
+    assert json.loads(svar.model_dump_json())["feil"] == [
+        {"rad": None, "melding": "Fila er større enn 4 MB."},
+        {"rad": 9, "melding": "Rad 9: …"},
+    ]
+
+
+def test_ukjent_omrade_er_null_i_opplastet_anlegg():
+    data = json.loads(opplastet(info=UKJENT_ANLEGG, omrade_utledet=None, omrade_tekst=None).model_dump_json())
+    assert (data["omrade_utledet"], data["omrade_tekst"]) == (None, None)
+
+
+BODY = {
+    "info": {"lokalitetsnr": None, "navn": None, "kommune": None, "fylke": None},
+    "serie": {
+        "tellinger": [{"uke": {"ar": 2026, "uke": 41}, "verdi": None}, {"uke": {"ar": 2026, "uke": 42}, "verdi": 0.28}]
+    },
+    "omrade": "nord",
+    "analyseuke": {"ar": 2026, "uke": 42},
+}
+
+
+def test_lusetall_i_body_blir_decimal():
+    foresporsel = Prognoseforesporsel.model_validate_json(json.dumps(BODY))
+    assert [t.verdi for t in foresporsel.serie.tellinger] == [None, Decimal("0.28")]
+    assert isinstance(foresporsel.serie.tellinger[1].verdi, Decimal)
+    # Kjernens Omrade, ikke bare teksten "nord".
+    assert foresporsel.omrade is Omrade.NORD
+    assert (foresporsel.info, foresporsel.analyseuke) == (UKJENT_ANLEGG, U42)
+
+
+@pytest.mark.parametrize("omrade", ["ukjent", "Sor", "sør", None])
+def test_omrade_i_body_er_bare_sor_eller_nord(omrade):
+    with pytest.raises(ValidationError) as feil:
+        Prognoseforesporsel.model_validate_json(json.dumps(BODY | {"omrade": omrade}))
+    assert [e["loc"] for e in feil.value.errors()] == [("omrade",)]
+
+
+@pytest.mark.parametrize("omrade", ["ukjent", "Sor"])
+def test_utledet_omrade_er_bare_sor_nord_eller_null(omrade):
+    with pytest.raises(ValidationError):
+        opplastet(omrade_utledet=omrade)
+
+
+def test_omradene_i_skjemaet_er_kjernens_koder_uten_ukjent():
+    kjente = [Omrade.SOR.value, Omrade.NORD.value]
+    assert Prognoseforesporsel.model_json_schema()["properties"]["omrade"]["enum"] == kjente
+    utledet = OpplastetAnlegg.model_json_schema()["properties"]["omrade_utledet"]["anyOf"]
+    assert utledet == [{"enum": kjente, "type": "string"}, {"type": "null"}]

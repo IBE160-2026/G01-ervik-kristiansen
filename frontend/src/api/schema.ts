@@ -64,6 +64,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/opplasting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Last opp en fil
+         * @description Leser fila i bodyen og gir anleggene i den, eller feilene i fila (FR21–FR24, AD-13).
+         *
+         *     Svaret er alltid HTTP 200 med `Opplastingssvar`. Har fila minst én feil, er `anlegg` tom.
+         */
+        post: operations["last_opp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/prognose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hent prognosen for opplastede data
+         * @description Prognosen for et anlegg fra en opplastet fil, med området og analyseuka i bodyen (FR25, FR25a).
+         *
+         *     `omrade` er `sor` eller `nord`, og serveren utleder ikke området på nytt. Et annet område,
+         *     som `ukjent`, gir 422 (AD-13).
+         */
+        post: operations["prognose_for_opplastet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -138,6 +183,19 @@ export interface components {
          */
         Farge: "rod" | "gul" | "gronn" | "gra";
         /**
+         * Feil
+         * @description Én feil i en opplastet fil.
+         *
+         *     `rad` er radnummeret som i regnearket, der overskriften er rad 1, og null når feilen
+         *     gjelder hele fila. `melding` er hele linja, med «Rad N: » foran når feilen har en rad.
+         */
+        Feil: {
+            /** Rad */
+            rad: number | null;
+            /** Melding */
+            melding: string;
+        };
+        /**
          * Feilsvar
          * @description Svaret ved 404: FastAPIs `{detail}` med en melding, for eksempel «Fant ikke anlegget.».
          */
@@ -192,6 +250,68 @@ export interface components {
             tekst: string;
         };
         /**
+         * OpplastetAnlegg
+         * @description Et anlegg fra en opplastet fil, med alt frontend trenger for å be om prognosen.
+         *
+         *     `omrade_utledet` er null når fila ikke har et kjent fylke, og da velger brukeren område.
+         *     `omrade_tekst` er linja med fylket og området, for eksempel «Område: Trøndelag – grense
+         *     som for sør», og null sammen med `omrade_utledet`. `analyseuker` er alle ukene fra første
+         *     til siste rad i fila, nyeste først, og `standard_analyseuke` er den nyeste.
+         */
+        OpplastetAnlegg: {
+            info: components["schemas"]["AnleggInfo"];
+            serie: components["schemas"]["Serie"];
+            /** Omrade Utledet */
+            omrade_utledet: ("sor" | "nord") | null;
+            /** Omrade Tekst */
+            omrade_tekst: string | null;
+            /** Analyseuker */
+            analyseuker: components["schemas"]["Uke"][];
+            standard_analyseuke: components["schemas"]["Uke"];
+        };
+        /**
+         * Opplastingssvar
+         * @description Svaret på en opplastet fil, alltid med HTTP 200 (AD-13).
+         *
+         *     Har fila minst én feil, er `anlegg` tom. `feil` har høyst de 20 første feilene, sortert
+         *     på rad, og `antall_feil` er alle.
+         */
+        Opplastingssvar: {
+            /** Filnavn */
+            filnavn: string;
+            /** Anlegg */
+            anlegg: components["schemas"]["OpplastetAnlegg"][];
+            /** Feil */
+            feil: components["schemas"]["Feil"][];
+            /** Antall Feil */
+            antall_feil: number;
+        };
+        /**
+         * Prognoseforesporsel
+         * @description Bodyen i `POST /api/prognose`: et anlegg fra `Opplastingssvar`, området og analyseuka.
+         *
+         *     `omrade` er `omrade_utledet` når fila har et kjent fylke, ellers det brukeren valgte.
+         *     Serveren utleder ikke området på nytt (AD-13).
+         */
+        Prognoseforesporsel: {
+            info: components["schemas"]["AnleggInfo"];
+            serie: components["schemas"]["Serie"];
+            /**
+             * Omrade
+             * @enum {string}
+             */
+            omrade: "sor" | "nord";
+            analyseuke: components["schemas"]["Uke"];
+        };
+        /**
+         * Serie
+         * @description Tellingene for ett anlegg, sortert stigende, med én telling per rad i kilden.
+         */
+        Serie: {
+            /** Tellinger */
+            tellinger: components["schemas"]["Telling"][];
+        };
+        /**
          * Status
          * @description Statusen etter R4 (AD-2, AD-7).
          *
@@ -221,6 +341,15 @@ export interface components {
             verdi: number | null;
             /** Siste Telling */
             siste_telling: boolean;
+        };
+        /**
+         * Telling
+         * @description Én uke i en serie. `verdi` er null når uka står i kilden uten telling.
+         */
+        Telling: {
+            uke: components["schemas"]["Uke"];
+            /** Verdi */
+            verdi: number | null;
         };
         /**
          * Uke
@@ -355,6 +484,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Feilsvar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    last_opp: {
+        parameters: {
+            query: {
+                filnavn: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Opplastingssvar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prognose_for_opplastet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Prognoseforesporsel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detaljsvar"];
                 };
             };
             /** @description Validation Error */

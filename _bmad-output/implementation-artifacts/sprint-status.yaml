@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-18-2026 13:39
-last_updated: 12-07-2026 16:44
+last_updated: 12-07-2026 20:25
 project: Marin
 project_key: NOKEY
 tracking_system: file-system
@@ -59,8 +59,8 @@ development_status:
   2-11-sjekkliste-og-tilgjengelighetskontroll: done
   epic-2-retrospective: optional
 
-  epic-3: backlog
-  3-1-api-kontrakten-for-opplasting: backlog
+  epic-3: in-progress
+  3-1-api-kontrakten-for-opplasting: review
   3-2-lese-og-validere-excel-fil: backlog
   3-3-opplastingssiden: backlog
   3-4-prognose-på-opplastede-data: backlog
