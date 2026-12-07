@@ -11,7 +11,7 @@ Fredrik: «La oss gå til neste steg i prosjektet», etter at han flettet PR #21
 - Spec-en [spec-3-1-api-kontrakten-for-opplasting.md](../../_bmad-output/implementation-artifacts/spec-3-1-api-kontrakten-for-opplasting.md) ble godkjent hel («Behold hel», «Godkjenn og fortsett»), på omtrent 2 000 tokens.
 
 ### Resultat
-- **Commit `859a6c6`** «Story 3.1: API-kontrakten for opplasting». Spec-en står som `done` og sprint-status som `review`. Den er ikke pushet.
+- **Commit `859a6c6`** «Story 3.1: API-kontrakten for opplasting». Spec-en står som `done` og sprint-status som `review`. Fredrik ba om push: grenen `story/3-1-api-kontrakten-for-opplasting` er pushet til origin med alle commitene fra i dag. Det er ikke laget noen PR.
 - **Modeller** i `marin.api.modeller`: `Telling`, `Serie`, `Feil`, `OpplastetAnlegg`, `Opplastingssvar` og `Prognoseforesporsel`, etter minsteformen i AD-3.
   - Områdekodene er `Literal[Omrade.SOR, Omrade.NORD]`, så `ukjent` gir 422.
   - `Lusetall` har `WithJsonSchema({"type": "number"})`. Uten det lager FastAPI `Telling-Input` og `Telling-Output`, og `verdi` blir `number | string` i frontend-typene.
