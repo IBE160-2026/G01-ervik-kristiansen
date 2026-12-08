@@ -52,3 +52,23 @@ Fredrik ba om Story 3.3 i samme melding som PR-en for 3.2 («Push lag pr og dere
 - Kontroller opplastingssiden på Vercel når PR-en er laget, og kryss av raden «Opplastingssiden» og underpunktet i Tab-raden i README.
 - Android: se om `accept=".xlsx"` uten MIME-type skjuler fila i filvelgeren (`deferred-work.md`).
 - Prøv opplastingssiden med en ekte skjermleser og i Safari. Sjekk at filnavnet leses som verdien til feltet, og at fokus etter fila oppleves riktig.
+
+## 2026-12-08 kl. 13:25 — Fredrik Ervik
+
+### Oppgave
+Fredrik: «Push og lag pr».
+
+### Plan
+- Pushe grenen og lage PR-en i samme form som #23.
+- Se at Vercel bygger forhåndsvisningen, og gjøre en røyktest med `vercel curl`.
+
+### Resultat
+- **PR #24** «Story 3.3: opplastingssiden»: https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/24. Vercel bygget forhåndsvisningen av `a2fad59` uten feil.
+- **Røyktest på forhåndsvisningen** med `vercel curl`:
+  - `/opplasting/` har fanetittelen «Last opp egne tall – Marin», «Velg fil», statusregionen og lagringsnotisen;
+  - forsiden har lenken «Last opp egne tall» til `/opplasting/`;
+  - den gyldige testfila ga HTTP 200 med 3 anlegg på 2,5 s, to med område og ett uten.
+- Nettleserskriptet er ikke kjørt mot forhåndsvisningen, så radene i README står fortsatt åpne.
+
+### Åpne punkter
+- Kontroller opplastingssiden i nettleseren på Vercel og kryss av radene i README (står fra før i `issues.md`).
