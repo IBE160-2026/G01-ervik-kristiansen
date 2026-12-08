@@ -72,3 +72,24 @@ Fredrik: «Push og lag pr».
 
 ### Åpne punkter
 - Kontroller opplastingssiden i nettleseren på Vercel og kryss av radene i README (står fra før i `issues.md`).
+
+## 2026-12-08 kl. 13:27 — Fredrik Ervik
+
+### Oppgave
+Fredrik flettet PR #24 selv (`gh pr merge 24 --merge`).
+
+### Plan
+- Se at Vercel bygger flettingen til produksjon, og gjøre en røyktest der.
+- Lage neste gren fra `main` og sette 3.3 til `done` der, som etter tidligere flettinger.
+
+### Resultat
+- **Flettingen** `19c2442` ble bygget av Vercel uten feil.
+- **Røyktest i produksjonen** (https://g01-ervik-kristiansen.vercel.app):
+  - `/opplasting/` har fanetittelen, «Velg fil» og lagringsnotisen;
+  - forsiden har lenken «Last opp egne tall»;
+  - den gyldige testfila ga HTTP 200 med 3 anlegg på 1,3 s.
+- **Grenen** `story/3-4-prognose-pa-opplastede-data` er laget fra `main`, med en commit som setter 3.3 til `done` i sprint-status. Story 3.4 er ikke startet.
+- Nettleserskriptet er ikke kjørt mot produksjonen, så radene i README står fortsatt åpne.
+
+### Åpne punkter
+- Kontroller opplastingssiden i nettleseren på Vercel og kryss av radene i README (står fra før i `issues.md`).
