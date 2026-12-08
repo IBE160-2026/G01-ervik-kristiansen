@@ -243,6 +243,57 @@ def test_uke_53_i_aar_med_uke_53_er_gyldig():
     assert serie.tellinger[0].uke == Uke(2026, 53)
 
 
+# Årsgrensen ved opplasting (FR24, Story 3.2)
+
+
+@pytest.mark.parametrize("ar", [1999, 2027, 0, 10000])
+def test_aar_utenfor_grensen_gir_feil_naar_inneverende_aar_er_satt(ar):
+    anlegg, feil = les(lag_xlsx([rad(ar=ar, uke=1, lus=0.1)]), inneverende_ar=2026)
+    assert anlegg == []
+    assert feil == [Feil(2, f"Rad 2: året {ar} er utenfor 2000–2026.")]
+
+
+def test_aar_2000_og_inneverende_aar_er_innenfor_grensen():
+    anlegg, feil = les(lag_xlsx([rad(ar=2000, uke=1, lus=0.1), rad(ar=2026, uke=1, lus=0.1)]), inneverende_ar=2026)
+    assert feil == []
+    assert [t.uke for t in anlegg[0][1].tellinger] == [Uke(2000, 1), Uke(2026, 1)]
+
+
+def test_uten_inneverende_aar_sjekkes_ikke_aarsgrensen():
+    _, serie = les_ett([rad(ar=1999, uke=1, lus=0.1)])
+    assert serie.tellinger[0].uke == Uke(1999, 1)
+
+
+def test_aar_og_uke_utenfor_i_samme_rad_meldes_begge():
+    _, feil = les(lag_xlsx([rad(ar=1999, uke=54, lus=0.1)]), inneverende_ar=2026)
+    assert feil == [
+        Feil(2, "Rad 2: året 1999 er utenfor 2000–2026."),
+        Feil(2, "Rad 2: uke 54 finnes ikke. Uke må være 1–53."),
+    ]
+
+
+def test_uke_53_sjekkes_ikke_naar_aaret_er_utenfor():
+    # 2027 har ikke uke 53, men året er allerede feil.
+    _, feil = les(lag_xlsx([rad(ar=2027, uke=53, lus=0.1)]), inneverende_ar=2026)
+    assert feil == [Feil(2, "Rad 2: året 2027 er utenfor 2000–2026.")]
+
+
+@pytest.mark.parametrize(
+    ("uke", "ukefeil"), [(None, "Rad 2: «Uke» mangler."), ("x", "Rad 2: «Uke» må være et heltall, ikke «x».")]
+)
+def test_aar_utenfor_grensen_meldes_ogsaa_naar_uka_mangler_eller_er_ugyldig(uke, ukefeil):
+    _, feil = les(lag_xlsx([rad(ar=1999, uke=uke, lus=0.1)]), inneverende_ar=2026)
+    assert feil == [Feil(2, ukefeil), Feil(2, "Rad 2: året 1999 er utenfor 2000–2026.")]
+
+
+def test_aar_utenfor_grensen_meldes_sammen_med_andre_feil_i_raden():
+    _, feil = les(lag_xlsx([rad(ar=1999, uke=1, lus="abc")]), inneverende_ar=2026)
+    assert [f.melding for f in feil] == [
+        "Rad 2: året 1999 er utenfor 2000–2026.",
+        "Rad 2: lusetallet «abc» er ikke et tall.",
+    ]
+
+
 # Ugyldige lusetall
 
 
@@ -356,6 +407,12 @@ def test_formatfeilen_har_ordlyden_fra_specen():
 def test_innhold_maa_vaere_bytes(innhold):
     with pytest.raises(TypeError):
         les(innhold)
+
+
+@pytest.mark.parametrize("ar", ["2026", 2026.0, True])
+def test_inneverende_aar_maa_vaere_heltall_eller_none(ar):
+    with pytest.raises(TypeError):
+        les(lag_xlsx([rad(lus=0.1)]), inneverende_ar=ar)
 
 
 def test_til_og_med_maa_vaere_uke():

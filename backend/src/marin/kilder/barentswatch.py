@@ -5,8 +5,9 @@ BarentsWatch-formatet. `forbered` bruker den til det innebygde datasettet, og
 opplastingen (Story 3.2) bruker den til brukerens egne filer, slik at samme fil gir samme
 serie begge veier.
 
-Leseren sjekker bare det som trengs for å lage kjernens typer. Reglene som bare gjelder
-opplasting (årsgrensen, filstørrelsen og teksten for ukjent format), kommer i Story 3.2.
+Leseren sjekker det som trengs for å lage kjernens typer. Årsgrensen i FR24 gjelder bare
+når `inneverende_ar` sendes inn, slik opplastingen gjør. Filstørrelsen og meldingen for ukjent
+format med formatene opplastingen godtar, ligger i `marin.kilder.opplasting`.
 """
 
 import io
@@ -34,6 +35,10 @@ PAKREVDE: Final = (LOKALITETSNR, AR, UKE, VOKSNE_HUNNLUS)
 """Kolonnene som må finnes. Navn, kommune og fylke kan mangle (FR23a)."""
 
 FEIL_FORMAT: Final = f"Fila er ikke et Excel-uttrekk fra BarentsWatch med arket «{ARK}»."
+"""Feilen når fila ikke er xlsx eller mangler arket. Opplastingen bytter den ut med sin egen."""
+
+FORSTE_AR: Final = 2000
+"""Det første året en opplastet fil kan ha (FR24). Det siste er inneværende år."""
 
 # Feltene i AnleggInfo og kolonnene de hentes fra.
 _INFO: Final = (("navn", NAVN), ("kommune", KOMMUNE), ("fylke", FYLKE))
@@ -41,17 +46,22 @@ _INFO: Final = (("navn", NAVN), ("kommune", KOMMUNE), ("fylke", FYLKE))
 type Anlegg = tuple[AnleggInfo, Serie]
 
 
-def les(innhold: bytes, til_og_med: Uke | None = None) -> tuple[list[Anlegg], list[Feil]]:
+def les(
+    innhold: bytes, til_og_med: Uke | None = None, inneverende_ar: int | None = None
+) -> tuple[list[Anlegg], list[Feil]]:
     """Leser et Excel-uttrekk og gir anleggene sortert på lokalitetsnummer, og feilene.
 
-    Rader etter `til_og_med` hoppes over før anleggene lages (FR1). En rad med feil kommer
-    ikke med, og ved duplikat beholdes den første raden. Navn, kommune og fylke hentes
-    felt for felt fra den nyeste raden der feltet har verdi (AD-11, avgjort 2026-11-23).
+    Rader etter `til_og_med` hoppes over før anleggene lages (FR1). Med `inneverende_ar` må
+    året i hver rad være fra FORSTE_AR til og med det (FR24). En rad med feil kommer ikke
+    med, og ved duplikat beholdes den første raden. Navn, kommune og fylke hentes felt for
+    felt fra den nyeste raden der feltet har verdi (AD-11, avgjort 2026-11-23).
     """
     if not isinstance(innhold, bytes):
         raise TypeError(f"innhold må være bytes, ikke {type(innhold).__name__}")
     if til_og_med is not None and not isinstance(til_og_med, Uke):
         raise TypeError(f"til_og_med må være Uke eller None, ikke {type(til_og_med).__name__}")
+    if inneverende_ar is not None and (not isinstance(inneverende_ar, int) or isinstance(inneverende_ar, bool)):
+        raise TypeError(f"inneverende_ar må være et heltall eller None, ikke {type(inneverende_ar).__name__}")
     try:
         bok = openpyxl.load_workbook(io.BytesIO(innhold), read_only=True, data_only=True)
     except Exception:
@@ -65,7 +75,7 @@ def les(innhold: bytes, til_og_med: Uke | None = None) -> tuple[list[Anlegg], li
         # I read_only-modus stoler openpyxl på <dimension> i fila. Er den feil, kan
         # rader og kolonner forsvinne uten feil, så den regnes ut på nytt mens vi leser.
         ark.reset_dimensions()
-        return _les_rader(_rader(ark), til_og_med)
+        return _les_rader(_rader(ark), til_og_med, inneverende_ar)
     except _Formatfeil:
         return [], [Feil(None, FEIL_FORMAT)]
     finally:
@@ -98,7 +108,7 @@ class _Radfeil(Exception):
     """En feil i én celle. Teksten er meldingen uten «Rad N: »."""
 
 
-def _les_rader(rader, til_og_med: Uke | None) -> tuple[list[Anlegg], list[Feil]]:
+def _les_rader(rader, til_og_med: Uke | None, inneverende_ar: int | None) -> tuple[list[Anlegg], list[Feil]]:
     overskrift = next(rader, None) or ()
     kolonner: dict[str, int] = {}
     for indeks, navn in enumerate(overskrift):
@@ -125,7 +135,17 @@ def _les_rader(rader, til_og_med: Uke | None) -> tuple[list[Anlegg], list[Feil]]
         nr = _fang(radfeil, _heltall, celle(LOKALITETSNR), LOKALITETSNR)
         ar = _fang(radfeil, _heltall, celle(AR), AR)
         ukenr = _fang(radfeil, _heltall, celle(UKE), UKE)
-        uke = _fang(radfeil, _uke, ar, ukenr) if ar is not None and ukenr is not None else None
+        uke = None
+        ar_innenfor = ar is not None and (inneverende_ar is None or FORSTE_AR <= ar <= inneverende_ar)
+        if ar is not None and not ar_innenfor:
+            # Meldes også når uka mangler, så brukeren ser alle feilene i raden på én gang.
+            radfeil.append(f"året {ar} er utenfor {FORSTE_AR}–{inneverende_ar}.")
+        if ar is not None and ukenr is not None:
+            if ar_innenfor:
+                uke = _fang(radfeil, _uke, ar, ukenr)
+            else:
+                # Uke 1–53 meldes også, men uke 53 kan bare sjekkes mot et gyldig år.
+                _fang(radfeil, _ukenr, ukenr)
         if uke is not None and til_og_med is not None and uke > til_og_med:
             continue
         verdi = _fang(radfeil, _lusetall, celle(VOKSNE_HUNNLUS))
@@ -186,9 +206,13 @@ def _heltall(verdi: object, kolonne: str) -> int:
     raise _Radfeil(f"«{kolonne}» må være et heltall, ikke «{_vis(verdi)}».")
 
 
-def _uke(ar: int, ukenr: int) -> Uke:
+def _ukenr(ukenr: int) -> None:
     if not 1 <= ukenr <= 53:
         raise _Radfeil(f"uke {ukenr} finnes ikke. Uke må være 1–53.")
+
+
+def _uke(ar: int, ukenr: int) -> Uke:
+    _ukenr(ukenr)
     try:
         return Uke(ar, ukenr)
     except ValueError:

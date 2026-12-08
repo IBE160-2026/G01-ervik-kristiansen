@@ -82,3 +82,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-11-sjekkliste-og-tilgjengelighetskontroll.md`
   summary: Nettleserskriptene som krysset av README-sjekklisten (Playwright, Chrome og Firefox), ligger utenfor repoet, og resultatene står bare i sesjonsloggen.
   evidence: Blind Hunter (B10b) i review av Story 2.11. Det samme er utsatt for 2.9 og 2.10. Nye pakker i repoet var utelukket i storyen, og Playwright brukes bare i scratchpad. Kjøringen 2026-12-07: lokalt i Chrome og Firefox og mot produksjonen i Chrome. Etter rettingen av meldingen om ingen treff fant den ingen feil i appen.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-2-lese-og-validere-excel-fil.md`
+  summary: Det er ikke kontrollert om en opplastet fil nær 4 MB rekker å bli lest før funksjonen på Vercel når tidsgrensen.
+  evidence: Målt i review av Story 3.2 (B4): `bygg_opplastingssvar` bruker omtrent 10 s på 2026-utdraget (4,31 MB, 1 078 anlegg) på Fredriks maskin. `vercel.json` setter ingen `maxDuration`, så standarden for planen gjelder. Avgjøres ved å laste opp en fil nær 4 MB til en forhåndsvisning, for eksempel i Story 3.3 eller 3.4.

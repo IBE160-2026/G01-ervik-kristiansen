@@ -8,6 +8,9 @@ Malene står i EXPERIENCE.md (Voice and Tone), og frontend viser tekstene uendre
   og grafen i svaret (`marin.kjerne.detalj`), så tallene aldri er andre enn de som vises.
 - `usikkerhetstekst` sier hvor sikker prognosen er, med tall fra backtesten.
 
+`omradetekst` står ikke på detaljsiden, men på opplastingssiden, for en Excel-fil med kjent
+fylke (FR23).
+
 Lusetall skrives med `format_lus` og grenser med `format_grense`. Uker skrives med
 `format_uke_i_tekst`, så året er med bare når det er et annet enn analyseukas. Unntaket er
 de målte ukene først i tekstoppsummeringen, der året alltid er med.
@@ -250,6 +253,22 @@ def _slutt(graf: Graf, analyseuke: Uke, vurdering: Vurdering) -> str:
     if vurdering.arsak is Arsak.FOR_LITE_DATA:
         return "Ingen trendlinje: for få tellinger."
     return "Ingen trendlinje."
+
+
+_OMRADENAVN: Final = {Omrade.SOR: "sør", Omrade.NORD: "nord"}
+
+
+def omradetekst(fylke: str, omrade: Omrade) -> str:
+    """Området for en opplastet Excel-fil, med fylket først og regelen forklart (FR23, UX-4).
+
+    For eksempel «Område: Trøndelag – grense som for sør». Fylket skrives slik det står i
+    fila. Ukjent område har ingen tekst, og da velger brukeren område selv (FR23a).
+    """
+    _sjekk("fylke", fylke, str)
+    _sjekk("omrade", omrade, Omrade)
+    if omrade not in _OMRADENAVN:
+        raise ValueError("ukjent område har ingen områdetekst")
+    return f"Område: {fylke} – grense som for {_OMRADENAVN[omrade]}"
 
 
 def _liste(deler: Sequence[str]) -> str:

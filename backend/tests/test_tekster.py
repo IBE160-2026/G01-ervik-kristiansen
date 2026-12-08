@@ -15,7 +15,7 @@ from marin.kjerne.detalj import graf, tabell
 from marin.kjerne.modeller import Uke
 from marin.kjerne.omrade import Omrade
 from marin.kjerne.status import Arsak, vurder
-from marin.kjerne.tekster import forklaring, tekstoppsummering, usikkerhetstekst
+from marin.kjerne.tekster import forklaring, omradetekst, tekstoppsummering, usikkerhetstekst
 from marin.kjerne.treffsikkerhet import Backtestresultat
 from marin.kjerne.uker import pluss
 
@@ -613,3 +613,29 @@ _GRAF = graf(_SERIE, SOR, _A, _VURDERING)
 def test_feil_type_gir_typeerror(kall):
     with pytest.raises(TypeError):
         kall()
+
+
+# Områdeteksten ved opplasting (FR23, Story 3.2)
+
+
+@pytest.mark.parametrize(
+    ("fylke", "omrade", "tekst"),
+    [
+        ("Trøndelag", SOR, "Område: Trøndelag – grense som for sør"),
+        ("Nordland", NORD, "Område: Nordland – grense som for nord"),
+        ("Troms og Finnmark", NORD, "Område: Troms og Finnmark – grense som for nord"),
+    ],
+)
+def test_omradeteksten_har_fylket_foerst_og_regelen(fylke, omrade, tekst):
+    assert omradetekst(fylke, omrade) == tekst
+
+
+def test_ukjent_omraade_har_ingen_omradetekst():
+    with pytest.raises(ValueError):
+        omradetekst("Trøndelag", UKJENT)
+
+
+@pytest.mark.parametrize(("fylke", "omrade"), [(None, SOR), ("Trøndelag", "sor")])
+def test_omradeteksten_krever_tekst_og_omrade(fylke, omrade):
+    with pytest.raises(TypeError):
+        omradetekst(fylke, omrade)

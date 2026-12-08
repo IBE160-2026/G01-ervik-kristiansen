@@ -3,8 +3,9 @@
 Startes med `uv run uvicorn marin.api.app:app` i backend/ (port 8000), med `--reload` i
 utvikling. Rutene er søket, anlegget med de valgbare analyseukene, og prognosen for et
 anlegg og en analyseuke. Rutene regner ikke selv: prognosen settes sammen i
-`marin.api.detaljsvar` av det kjernen lager. Rutene for opplasting, `POST /api/opplasting`
-og `POST /api/prognose`, svarer 501 til Story 3.2 og 3.4 bygger dem (Epic 3).
+`marin.api.detaljsvar` av det kjernen lager. `POST /api/opplasting` leser en opplastet fil, og
+svaret settes sammen i `marin.api.opplasting`. `POST /api/prognose` svarer 501 til Story 3.4
+bygger den (Epic 3).
 
 Ved oppstart leses datasett.json og backtest.json én gang og holdes i minnet. Rutene får dem
 gjennom avhengighetene `hent_datasett` og `hent_backtest`. Uten en gyldig backtest.json
@@ -20,10 +21,12 @@ roten til backend `backend/`, så mappa finnes ikke der, og Vercel sender bare `
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -38,6 +41,7 @@ from marin.api.modeller import (
     Prognoseforesporsel,
     Uke,
 )
+from marin.api.opplasting import bygg_opplastingssvar
 from marin.api.sok import sok
 from marin.kilder import backtestfil
 from marin.kilder.datasett import Datasett, last
@@ -103,6 +107,21 @@ def hent_backtest(request: Request) -> Backtestresultat | None:
 
 
 BacktestAvhengighet = Annotated[Backtestresultat | None, Depends(hent_backtest)]
+
+
+def hent_inneverende_ar() -> int:
+    """Avhengigheten som gir inneværende år, den øvre grensen for årene i en opplastet fil (FR24).
+
+    Året er ISO-året til dagens dato, fordi «År» i fila er ISO-året til uka. 30.12.2025 var
+    uke 1, 2026, og da er inneværende år 2026 (avgjort 2026-12-08). Kjernen og kildene leser
+    aldri klokka, så året hentes her og sendes inn (AD-5), og testene overstyrer avhengigheten.
+    Klokka er UTC på Vercel, så rundt midnatt ved årsskiftet kan grensen være én time sent.
+    Norsk tid krever pakken tzdata på Windows.
+    """
+    return date.today().isocalendar().year
+
+
+InneverendeArAvhengighet = Annotated[int, Depends(hent_inneverende_ar)]
 
 ruter = APIRouter()
 """API-rutene. `lag_app` tar dem med før frontend-bygget, så de alltid kommer først."""
@@ -187,13 +206,17 @@ ingenting skrives til disk (AD-4). FastAPI ser da ingen body, så den beskrives 
 
 
 @ruter.post("/api/opplasting", summary="Last opp en fil", openapi_extra=_RA_FIL)
-async def last_opp(filnavn: Annotated[str, Query(min_length=1)], request: Request) -> Opplastingssvar:
+async def last_opp(
+    filnavn: Annotated[str, Query(min_length=1)], request: Request, inneverende_ar: InneverendeArAvhengighet
+) -> Opplastingssvar:
     """Leser fila i bodyen og gir anleggene i den, eller feilene i fila (FR21–FR24, AD-13).
 
     Svaret er alltid HTTP 200 med `Opplastingssvar`. Har fila minst én feil, er `anlegg` tom.
     """
-    # Bygges i Story 3.2. Til da svarer ruta 501.
-    raise HTTPException(status_code=501, detail="Opplasting er ikke bygd ennå (Story 3.2).")
+    # Hele bodyen leses i minnet. Den skrives aldri til disk og holdes ikke etter svaret (AD-4).
+    innhold = await request.body()
+    # Lesingen av xlsx er CPU-arbeid. I en egen tråd stopper den ikke andre forespørsler.
+    return await run_in_threadpool(bygg_opplastingssvar, filnavn, innhold, inneverende_ar)
 
 
 @ruter.post("/api/prognose", summary="Hent prognosen for opplastede data")

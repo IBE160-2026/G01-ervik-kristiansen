@@ -16,6 +16,7 @@ import marin.api.app as appmodul
 from marin.api.app import app, hent_datasett
 from marin.api.openapi import kjor, openapifil
 from marin.kilder.datasett import last
+from marin.kilder.opplasting import UKJENT_FORMAT
 
 TILLATT = "http://localhost:3000"
 SOK = "/api/anlegg?q=hitra"
@@ -75,10 +76,15 @@ def test_ugyldig_parameter_gir_422(klient, sti):
 RA_FIL = {"content": b"PK\x03\x04", "headers": {"Content-Type": "application/octet-stream"}}
 
 
-def test_opplasting_svarer_501_til_den_er_bygd(klient):
+def test_opplasting_svarer_200_med_opplastingssvar(klient):
     svar = klient.post(OPPLASTING, **RA_FIL)
-    assert svar.status_code == 501
-    assert "3.2" in svar.json()["detail"]
+    assert svar.status_code == 200
+    assert svar.json() == {
+        "filnavn": "lus.xlsx",
+        "anlegg": [],
+        "feil": [{"rad": None, "melding": UKJENT_FORMAT}],
+        "antall_feil": 1,
+    }
 
 
 @pytest.mark.parametrize("sti", ["/api/opplasting", "/api/opplasting?filnavn="])
