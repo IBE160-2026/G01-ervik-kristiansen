@@ -33,6 +33,10 @@ const TILLATT: readonly string[] = [
   // bli smalere og bryte linje (minstebredde, DESIGN.md), og linjene får resten. Bredder fra
   // innholdet er ingen designverdi, og DESIGN.md har ingen tokens for rutenett (Story 2.11).
   'grid-cols-[auto_1fr]',
+  // Vekt 700 i overskriften i feilmeldingen på opplastingssiden (`error-message`, «fet
+  // overskrift»). Overskriften følger `body` i størrelse, og DESIGN.md har ingen vekttokens
+  // (Story 3.3).
+  'font-[700]',
 ];
 
 /** Fontnavnene i `--font-sans`, uten anførselstegn, for eksempel `Segoe UI` og `Arial`. */
@@ -170,7 +174,7 @@ describe('mønstrene', () => {
     'className="p-[13px]"',
     'bg-[#123456]',
     'min-[700px]:block',
-    'font-[700]',
+    'font-[800]',
     'min-w-[0]',
     'bg-accent/[0.37]',
     '[mask-type:alpha]',

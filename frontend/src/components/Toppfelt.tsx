@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { SOKEFELT_ID } from '@/lib/adresser';
+import { OPPLASTINGSADRESSE, SOKEFELT_ID } from '@/lib/adresser';
 import { tekster } from '@/tekster';
 
 import { Sokeskjema } from './Sokeskjema';
@@ -12,16 +12,24 @@ import { Sokeskjema } from './Sokeskjema';
  */
 const LENKE = 'items-center min-h-target-min whitespace-nowrap';
 
+type Egenskaper = {
+  /** Forsiden har sitt eget søk, så toppfeltet har bare logoen og «Last opp egne tall». */
+  forside?: boolean;
+  /** På opplastingssiden har «Last opp egne tall» `aria-current="page"`. */
+  opplasting?: boolean;
+};
+
 /**
  * Toppfeltet (DESIGN.md `top-bar`): logoen til venstre som lenke til forsiden.
  *
  * - På desktop står søkeskjemaet med skjult etikett og sekundærknapp, og «Bytt anlegg».
- * - På mobil står bare lenken «Søk / bytt» til søkefeltet på forsiden (`/#sok`).
- * - På forsiden (`forside`) står bare logoen, fordi siden har sitt eget søk.
+ * - På mobil står lenken «Søk / bytt» til søkefeltet på forsiden (`/#sok`) i stedet.
+ * - På forsiden (`forside`) står ingen av dem, fordi siden har sitt eget søk.
+ * - «Last opp egne tall» står sist på alle sider, også forsiden, på desktop og mobil (UX-DR4).
  *
  * Feltet bryter til flere linjer i stedet for å gi vannrett rulling.
  */
-export function Toppfelt({ forside = false }: { forside?: boolean }) {
+export function Toppfelt({ forside = false, opplasting = false }: Egenskaper) {
   return (
     <header className="flex flex-wrap items-center gap-x-topbar-gap gap-y-topbar-y-mobile border-b border-border bg-surface px-page-x-mobile py-topbar-y-mobile desktop:px-page-x desktop:py-topbar-y">
       <Link href="/" className={`${LENKE} inline-flex text-logo text-accent no-underline`}>
@@ -40,6 +48,13 @@ export function Toppfelt({ forside = false }: { forside?: boolean }) {
           </Link>
         </>
       )}
+      <Link
+        href={OPPLASTINGSADRESSE}
+        aria-current={opplasting ? 'page' : undefined}
+        className={forside ? `${LENKE} ml-auto inline-flex` : `${LENKE} inline-flex`}
+      >
+        {tekster.toppfelt.lastOpp}
+      </Link>
     </header>
   );
 }
