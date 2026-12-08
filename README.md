@@ -127,7 +127,7 @@ Samspill på forsiden og i toppfeltet:
 - [x] 2026-12-07 **Tab gjennom treflisten:** raden med fokus får bakgrunnen `accent-tint`, uten understreking.
 - [x] 2026-12-07 **Uten JavaScript** sender skjemaet til `/?sok=…`.
 - [x] 2026-12-07 **Fargeforklaringen** på desktop: de fire merkene er like brede, og linjene begynner på samme sted, også med 200 % tekst.
-  - Kontrollert lokalt ved 600 og 1280 px. Produksjonen får rutenettet når 2.11 er flettet.
+  - Kontrollert ved 600 og 1280 px, lokalt i Chrome og Firefox og etter flettingen av 2.11 på Vercel i Chrome.
 
 ### Husket anlegg (FR6b)
 
@@ -312,7 +312,7 @@ UX-DR32, på forsiden, i treflisten og på detaljsiden.
 NFR12, mot https://g01-ervik-kristiansen.vercel.app.
 
 - [x] 2026-12-07 **Samme funksjoner:** sjekklisten er kjørt på Vercel i Chrome.
-  - Sjekklisteskriptet og sjekkene fra 2.7, 2.9 og 2.10 er kjørt mot produksjonen, som da kjørte `main` med 2.10. Endringene i 2.11, fargeforklaringen i rutenett og linjebrytingen i meldingen om ingen treff, er bare kontrollert lokalt. Sjekklisteskriptet kjøres mot produksjonen igjen når 2.11 er flettet, og da kontrolleres det også at flettingen er bygget.
+  - Sjekklisteskriptet og sjekkene fra 2.7, 2.9 og 2.10 er kjørt mot produksjonen, som da kjørte `main` med 2.10. Etter flettingen av 2.11 (`3f0df53`) bygget Vercel flettingen, og sjekklisteskriptet ga 369 sjekker uten feil mot produksjonen i Chrome, også fargeforklaringen i rutenett og linjebrytingen i meldingen om ingen treff.
 - [x] 2026-12-07 **Samme data:** søk og prognose gir de samme svarene fra API-et lokalt og på Vercel, for anleggene i sjekklisten og alle 94 analyseukene for Tobbeholmane (10054).
   - 127 svar var like: åtte søk, anleggene i sjekklisten, prognosen for dem, alle 94 analyseukene for Tobbeholmane (10054) og feilsvarene for et ukjent anlegg (404) og uker utenfor lista (422).
 - [x] 2026-12-07 **Ingen hemmeligheter:** repoet har ingen nøkler eller `.env`-filer, og appen leser ingen miljøvariabler.

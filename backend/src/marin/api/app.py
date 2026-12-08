@@ -3,7 +3,8 @@
 Startes med `uv run uvicorn marin.api.app:app` i backend/ (port 8000), med `--reload` i
 utvikling. Rutene er søket, anlegget med de valgbare analyseukene, og prognosen for et
 anlegg og en analyseuke. Rutene regner ikke selv: prognosen settes sammen i
-`marin.api.detaljsvar` av det kjernen lager.
+`marin.api.detaljsvar` av det kjernen lager. Rutene for opplasting, `POST /api/opplasting`
+og `POST /api/prognose`, svarer 501 til Story 3.2 og 3.4 bygger dem (Epic 3).
 
 Ved oppstart leses datasett.json og backtest.json én gang og holdes i minnet. Rutene får dem
 gjennom avhengighetene `hent_datasett` og `hent_backtest`. Uten en gyldig backtest.json
@@ -22,13 +23,21 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any, Final
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from marin.api.detaljsvar import bygg_detaljsvar, til_anlegginfo
-from marin.api.modeller import AnleggInfo, Anleggsvar, Detaljsvar, Feilsvar, Uke
+from marin.api.modeller import (
+    AnleggInfo,
+    Anleggsvar,
+    Detaljsvar,
+    Feilsvar,
+    Opplastingssvar,
+    Prognoseforesporsel,
+    Uke,
+)
 from marin.api.sok import sok
 from marin.kilder import backtestfil
 from marin.kilder.datasett import Datasett, last
@@ -164,6 +173,40 @@ def hent_prognose(anlegg: AnleggAvhengighet, backtest: BacktestAvhengighet, ar: 
     )
 
 
+_RA_FIL: Final[dict[str, Any]] = {
+    "requestBody": {
+        "required": True,
+        "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
+    }
+}
+"""Bodyen i `POST /api/opplasting` i skjemaet: fila som rå bytes.
+
+Ruta tar `Request` og leser bodyen selv med `await request.body()`, aldri som multipart, så
+ingenting skrives til disk (AD-4). FastAPI ser da ingen body, så den beskrives her.
+"""
+
+
+@ruter.post("/api/opplasting", summary="Last opp en fil", openapi_extra=_RA_FIL)
+async def last_opp(filnavn: Annotated[str, Query(min_length=1)], request: Request) -> Opplastingssvar:
+    """Leser fila i bodyen og gir anleggene i den, eller feilene i fila (FR21–FR24, AD-13).
+
+    Svaret er alltid HTTP 200 med `Opplastingssvar`. Har fila minst én feil, er `anlegg` tom.
+    """
+    # Bygges i Story 3.2. Til da svarer ruta 501.
+    raise HTTPException(status_code=501, detail="Opplasting er ikke bygd ennå (Story 3.2).")
+
+
+@ruter.post("/api/prognose", summary="Hent prognosen for opplastede data")
+def prognose_for_opplastet(foresporsel: Prognoseforesporsel) -> Detaljsvar:
+    """Prognosen for et anlegg fra en opplastet fil, med området og analyseuka i bodyen (FR25, FR25a).
+
+    `omrade` er `sor` eller `nord`, og serveren utleder ikke området på nytt. Et annet område,
+    som `ukjent`, gir 422 (AD-13).
+    """
+    # Bygges i Story 3.4. Til da svarer ruta 501, etter at FastAPI har validert bodyen.
+    raise HTTPException(status_code=501, detail="Prognose for opplastede data er ikke bygd ennå (Story 3.4).")
+
+
 def _ukjent_api_sti(sti: str) -> None:
     """Gir FastAPIs JSON 404 for en ukjent sti under /api/, ikke 404.html fra bygget."""
     raise HTTPException(status_code=404)
@@ -181,8 +224,11 @@ def lag_app(frontend_bygg: Path | None = FRONTEND_BYGG) -> FastAPI:
 
     # Lokalt og på Vercel kommer frontenden fra samme opphav, så regelen brukes bare i
     # utvikling. Uten miljøvariabler kan appen ikke vite hvor den kjører, så den er alltid
-    # på. Bare GET finnes ennå. Opplastingsrutene (Epic 3) trenger også POST.
-    app.add_middleware(CORSMiddleware, allow_origins=[UTVIKLINGSOPPHAV], allow_methods=["GET"])
+    # på. Opplastingsrutene (Epic 3) bruker POST med `Content-Type` (rå fil eller JSON), og
+    # da spør nettleseren først med en forhåndsforespørsel.
+    app.add_middleware(
+        CORSMiddleware, allow_origins=[UTVIKLINGSOPPHAV], allow_methods=["GET", "POST"], allow_headers=["Content-Type"]
+    )
 
     app.include_router(ruter)
 
