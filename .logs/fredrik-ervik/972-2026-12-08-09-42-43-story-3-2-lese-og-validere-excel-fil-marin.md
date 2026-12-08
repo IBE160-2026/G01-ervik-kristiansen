@@ -43,3 +43,24 @@ Fredrik flettet PR #22 (Story 3.1) og sa «Start med 3.2». Story 3.2 bygger `PO
 ### Åpne punkter
 - Story 3.3: frontend må sjekke samme grense før fila sendes, 4 × 1024 × 1024 byte, med samme melding som `FOR_STOR` i `marin.kilder.opplasting`.
 - Det er ikke kontrollert om en opplastet fil nær 4 MB rekker å bli lest på Vercel før funksjonen når tidsgrensen. Lokalt tar det omtrent 10 s. Står i `deferred-work.md`.
+
+## 2026-12-08 kl. 09:50 — Fredrik Ervik
+
+### Oppgave
+Fredrik: «Push lag pr og deretter story 3.3». For 3.3 valgte han å flette PR #23 først, så grenen for 3.3 lages fra `main`.
+
+### Plan
+- Pushe grenen og lage PR-en i samme form som #21 og #22.
+- Før flettingen: prøve opplastingen på forhåndsvisningen, også med en ekte fil nær 4 MB (det utsatte punktet).
+
+### Resultat
+- **PR #23** «Story 3.2: lese og validere Excel-fil»: https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/23. Vercel bygget forhåndsvisningen av `d4c7216` uten feil.
+- **På forhåndsvisningen** (`vercel curl`):
+  - den gyldige testfila ga HTTP 200 med 3 anlegg på 2,3 s;
+  - duplikatfila ga «Rad 9: uke 34, 2026 finnes allerede i rad 6.»;
+  - en ekte eksport på 4,1 MB (2026-utdraget til og med uke 39, alle 20 kolonnene, laget i scratchpad) ga HTTP 200 med 1 078 anlegg og 2,87 MB JSON på 11 s.
+- Punktet om tidsgrensen er krysset av i `issues.md` og ført i specen.
+
+### Åpne punkter
+- Story 3.3: frontend sjekker samme grense, 4 × 1024 × 1024 byte, før fila sendes (står fra før i `issues.md`).
+

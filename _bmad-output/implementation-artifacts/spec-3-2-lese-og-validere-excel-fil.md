@@ -97,6 +97,7 @@ context:
 - Testfilene: 11 filer i `backend/tests/data/opplasting/`, laget med `uv run python tests/lag_opplastingsfiler.py`. Fasiten står i `test_opplasting.py`.
 - Verifisering etter rettingene: backend 1 130 tester (76 nye), frontend 435. `openapi.json` er uendret.
 - Målt etter review: de ekte filene i `data/barentswatch/` er over 4 MB og stoppes av størrelsesgrensen. Leses de likevel, gir 2026-fila (4,31 MB, 1 078 anlegg) 3,20 MB JSON på 10 s, og 2025-fila (5,14 MB) 3,76 MB JSON. En ekte eksport under 4 MB gir derfor svar under Vercels grense på 4,5 MB.
+- Prøvd på forhåndsvisningen av PR #23 (`d4c7216`): den gyldige testfila ga 3 anlegg og duplikatfila feilen for rad 9. En ekte eksport på 4,1 MB (2026-utdraget til og med uke 39, alle 20 kolonnene) ga HTTP 200 med 1 078 anlegg og 2,87 MB JSON på 11 s, så det utsatte punktet om tidsgrensen holder.
 
 
 ## Review Triage Log
