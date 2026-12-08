@@ -93,3 +93,20 @@ Fredrik flettet PR #24 selv (`gh pr merge 24 --merge`).
 
 ### Åpne punkter
 - Kontroller opplastingssiden i nettleseren på Vercel og kryss av radene i README (står fra før i `issues.md`).
+
+## 2026-12-08 kl. 15:20 — Fredrik Ervik
+
+### Oppgave
+Fredrik: «Kjør nettleserskriptet mot produksjonen og kryss av radene. Deretter start på 3.4».
+
+### Plan
+- Kjøre `s33/sjekk-pw.mjs` mot produksjonen med adressen som miljøvariabel (`BASE`), i Chrome og Firefox.
+- Krysse av radene i README på grenen for 3.4.
+
+### Resultat
+- **Produksjonen** (https://g01-ervik-kristiansen.vercel.app, flettingen `19c2442`): 85 av 85 sjekker i Chrome 158 og 84 av 84 i Firefox 148, det samme som lokalt.
+- **README** (`ab09d21`): raden «Opplastingssiden» er krysset av 2026-12-08, og underpunktet i Tab-raden sier at lenken er kontrollert lokalt og i produksjonen.
+- Punktet om kontroll på Vercel er krysset av i `issues.md`.
+
+### Åpne punkter
+- Android, ekte skjermleser og Safari for opplastingssiden (står fra før i `issues.md`).
