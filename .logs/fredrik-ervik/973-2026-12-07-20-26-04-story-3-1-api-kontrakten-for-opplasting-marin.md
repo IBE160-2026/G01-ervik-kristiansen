@@ -27,3 +27,21 @@ Fredrik: «La oss gå til neste steg i prosjektet», etter at han flettet PR #21
 ### Åpne punkter
 - Story 3.4: `POST /api/prognose` må gi 422, ikke 500, når kjernen avviser serien eller uka i bodyen. Det gjelder ugyldig ISO-uke, duplikatuker, negative eller svært store lusetall og tom serie. Modellene i 3.1 sjekker bare formen (review B1, E1–E4).
 - Fredrik ba om at PR-en til `main` fra `story/3-1-api-kontrakten-for-opplasting` lages 2026-12-08, ikke i dag.
+
+## 2026-12-08 kl. 08:43 — Fredrik Ervik
+
+### Oppgave
+Fredrik: «La oss forsette der vi slapp igår med å lage pr». PR-en for Story 3.1 skulle lages i dag.
+
+### Plan
+- Sjekke at grenen er ren og pushet, at det ikke finnes noen PR fra før, og at Vercel har bygget `f4876ce`.
+- Lage PR-en i samme form som PR #21 (Hva, Verifisering, Review, Se særlig på).
+
+### Resultat
+- **PR #22** «Story 3.1: API-kontrakten for opplasting» fra `story/3-1-api-kontrakten-for-opplasting` til `main`: https://github.com/IBE160-2026/G01-ervik-kristiansen/pull/22
+- Vercel bygget forhåndsvisningen av `f4876ce` uten feil.
+- Testene ble ikke kjørt på nytt i dag. Koden er uendret siden gårsdagens kjøring (backend 1 054, frontend 435).
+- PR-punktet i `issues.md` er krysset av.
+
+### Åpne punkter
+- Story 3.4: `POST /api/prognose` må gi 422, ikke 500, når kjernen avviser serien eller uka i bodyen (står fra før i `issues.md`).
