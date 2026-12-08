@@ -13,12 +13,12 @@ Fredrik ba meg kjøre nettleserskriptet for 3.3 mot produksjonen og krysse av ra
 - **Godkjenning:** Fredrik valgte «Godkjenn og stopp». Specen står som `ready-for-dev`, og en ny bmad-build-økt fortsetter med byggingen.
 
 ### Resultat
-- **Specen** er skrevet og godkjent, men ikke committet. Ingen kode er endret for 3.4.
+- **Specen** er skrevet, godkjent og committet (`bf6272e`). Ingen kode er endret for 3.4.
 - **Undersøkt:**
   - Kjernen gir `decimal.InvalidOperation`, ikke `ValueError`, for lusetall fra omtrent 1e26. Det prøvde jeg med 1e300. Ruta må derfor gjøre også `ArithmeticError` om til 422.
   - Testen for 501 i `backend/tests/test_api_app.py` (linje 97) må byttes ut.
   - Lytteren i rotlayouten må stå i `<Suspense>`, fordi den bruker `useSearchParams`.
-- **Grenen** har fire lokale commits som ikke er pushet: 3.3 satt til `done`, to loggcommits for 3.3 og README med opplastingssiden krysset av (`ab09d21`).
+- **Grenen** er pushet på slutten av dagen etter at Fredrik ba om det («commit og push ferdig for i dag»). Den har 3.3 satt til `done`, loggcommits for 3.3, README med opplastingssiden krysset av (`ab09d21`) og specen for 3.4. Det er ikke laget noen PR.
 
 ### Åpne punkter
 - Story 3.4: bygg fra specen i en ny bmad-build-økt. Specen står som `ready-for-dev`.
