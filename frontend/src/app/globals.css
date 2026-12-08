@@ -180,8 +180,13 @@
     text-decoration-line: underline;
   }
 
-  /* DESIGN.md `focus-ring`: 2px heltrukket aksent med 2px avstand på alle interaktive elementer */
-  :focus-visible {
+  /*
+   * DESIGN.md `focus-ring`: 2px heltrukket aksent med 2px avstand på alle interaktive elementer.
+   * Et visuelt skjult filfelt viser ringen på etiketten rett etter seg, «Velg fil» på
+   * opplastingssiden (Story 3.3).
+   */
+  :focus-visible,
+  input[type="file"]:focus-visible + label {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }

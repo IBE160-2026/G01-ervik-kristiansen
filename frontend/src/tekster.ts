@@ -29,10 +29,42 @@ export const tekster = {
     overskrift: 'Noe gikk galt.',
     tilForsiden: 'Gå til forsiden',
   },
-  /** Toppfeltet på alle sider utenom forsiden (`components/Toppfelt.tsx`). */
+  /**
+   * Toppfeltet (`components/Toppfelt.tsx`). «Last opp egne tall» står på alle sider, også
+   * forsiden. De to andre lenkene står ikke på forsiden.
+   */
   toppfelt: {
     byttAnlegg: 'Bytt anlegg',
     sokBytt: 'Søk / bytt',
+    lastOpp: 'Last opp egne tall',
+  },
+  /**
+   * Opplastingssiden `/opplasting/` (`components/Opplastingsskjema.tsx`), ordrett fra EXPERIENCE.md
+   * og skissen `key-opplasting.html`. Hjelpeteksten nevner bare formatene som er bygd, og Story 3.5
+   * legger CSV til. Feilene i fila og områdeteksten kommer fra API-et.
+   */
+  opplasting: {
+    overskrift: 'Last opp egne tall',
+    fil: 'Fil',
+    hjelpetekst: 'Excel-uttrekk fra BarentsWatch.',
+    velgFil: 'Velg fil',
+    leser: 'Leser fila …',
+    feiloverskrift: (antall: number) => `Fila har ${antall} feil. Marin har ikke laget noen prognose.`,
+    flereFeil: (antall: number) =>
+      `… og ${antall} feil til. Rett feilene over og se etter samme feil i resten av fila.`,
+    /** Som `FOR_STOR` i `backend/src/marin/kilder/opplasting.py`. Frontend sender ikke en slik fil. */
+    forStor: 'Fila er større enn 4 MB. Last ned bare ditt eget anlegg fra BarentsWatch og prøv igjen.',
+    velgAnlegg: 'Velg anlegg',
+    manglerAnlegg: 'Velg ett av anleggene i fila.',
+    /** Overskriften over sør og nord (avgjort 2026-12-08). */
+    velgOmrade: 'Velg område',
+    sor: 'Sør',
+    nord: 'Nord',
+    omradehjelp: 'Nord: Nordland, Troms og Finnmark. Sør: alle andre fylker.',
+    manglerOmrade: 'Velg område: sør eller nord.',
+    visPrognose: 'Vis prognose',
+    lagringsnotis:
+      'Fila lagres ikke. Tallene forsvinner når du går bort fra prognosen for dem, lukker fanen eller laster opp en ny fil.',
   },
   /** Forsiden `/` (`app/page.tsx`), ordrett fra skissen `key-forside.html`. */
   forside: {

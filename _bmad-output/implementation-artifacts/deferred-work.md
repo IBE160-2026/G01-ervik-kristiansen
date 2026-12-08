@@ -85,3 +85,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-2-lese-og-validere-excel-fil.md`
   summary: Det er ikke kontrollert om en opplastet fil nær 4 MB rekker å bli lest før funksjonen på Vercel når tidsgrensen.
   evidence: Målt i review av Story 3.2 (B4): `bygg_opplastingssvar` bruker omtrent 10 s på 2026-utdraget (4,31 MB, 1 078 anlegg) på Fredriks maskin. `vercel.json` setter ingen `maxDuration`, så standarden for planen gjelder. Avgjøres ved å laste opp en fil nær 4 MB til en forhåndsvisning, for eksempel i Story 3.3 eller 3.4.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-opplastingssiden.md`
+  summary: Filfeltet på opplastingssiden har bare `accept=".xlsx"`, og enkelte filvelgere på Android kan skjule eller grå ut fila når MIME-typen mangler.
+  evidence: Blind Hunter i review av Story 3.3 (BH10). Alvor hvis sant: medium, ikke verifisert. Kari bruker ofte mobilen. Avgjøres ved å velge en xlsx-fil fra Filer og fra Google Disk på en Android-telefon. Stemmer det, legges `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` til i `accept`.

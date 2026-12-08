@@ -290,6 +290,7 @@ Skriptene dobler tekststørrelsene (`--text-*`) for 200 % tekst og legger teksta
 UX-DR32, på forsiden, i treflisten og på detaljsiden.
 
 - [x] 2026-12-07 **Tab og Shift+Tab** når alt, i leserekkefølgen: logoen, søkefeltet og «Søk» eller «Søk / bytt», «Bytt anlegg», radene i treflisten og analyseukevelgeren. Statusboksen, grafen og tabellen har ingen stopp.
+  - Fra Story 3.3 er lenken «Last opp egne tall» siste stopp i toppfeltet på alle sider. Kontrollert lokalt i Chrome og Firefox 2026-12-08, ikke på Vercel ennå.
 - [x] 2026-12-07 **Enter og mellomrom:** Enter i søkefeltet søker, Enter på en lenke eller en rad i treflisten åpner den, og Enter og mellomrom på knappene virker.
 - [x] 2026-12-07 **Piltastene** i den lukkede analyseukevelgeren bytter uke.
   - Kontrollert i Windows, ikke på Mac.
@@ -300,6 +301,12 @@ UX-DR32, på forsiden, i treflisten og på detaljsiden.
 - [x] 2026-12-07 **Språk:** siden har `lang="nb"`.
 - [ ] **Skjermleser:** når detaljsiden åpnes, leses navnet på anlegget og så statusteksten. Når uka byttes, leses bare den nye statusoverskriften. Gruppen kontrollerer med en ekte skjermleser.
 - [ ] **Safari:** forsiden og detaljsiden virker i Safari på iPhone eller Mac, også fargeforklaringen i rutenett. Gruppen kontrollerer.
+- [ ] **Opplastingssiden** (Story 3.3) med tastatur:
+  - Tab når «Velg fil», radioknappene og «Vis prognose», og piltastene bytter område.
+  - Fokus går til feiloverskriften ved feil i fila, og til neste steg etter en fil uten feil.
+  - Feltet beholder den valgte fila, og den samme fila kan velges på nytt.
+  - Det samme gjelder ved 320 px uten vannrett rulling.
+  - Kontrollert lokalt 2026-12-08 med Playwright 1.59: 85 sjekker i Chrome 158 og 84 i Firefox 148, uten feil. Raden krysses av når den er kontrollert på Vercel.
 
 ### Ytelse
 

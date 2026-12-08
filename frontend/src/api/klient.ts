@@ -37,16 +37,23 @@ export class ApiFeil extends Error {
 export const TIDSGRENSE_MS = 20_000;
 
 /**
+ * Det et kall kan ha i tillegg til stien: metode, hoder og kropp som i `fetch`, og en annen
+ * tidsgrense enn `TIDSGRENSE_MS`. Uten valg er kallet en GET.
+ */
+export type Kallvalg = Pick<RequestInit, 'method' | 'headers' | 'body'> & { tidsgrense?: number };
+
+/**
  * Henter `sti` fra API-et og gir JSON-svaret ved 2xx. Ved andre statuser kastes `ApiFeil`.
  * Nettverksfeil og avbrudd fra `signal` slipper uendret gjennom, også når de kommer mens
- * kroppen leses. Etter `TIDSGRENSE_MS` avbrytes kallet med `TimeoutError`. Et kall er avbrutt av
- * den som ba om det, bare når `signal.aborted` er sann. Navnet på feilen er ikke nok, for
- * nettlesere kan gi `AbortError` også når tiden er ute.
+ * kroppen leses. Etter `TIDSGRENSE_MS`, eller `valg.tidsgrense`, avbrytes kallet med
+ * `TimeoutError`. Et kall er avbrutt av den som ba om det, bare når `signal.aborted` er sann.
+ * Navnet på feilen er ikke nok, for nettlesere kan gi `AbortError` også når tiden er ute.
  *
  * `AbortSignal.any` kunne slått sammen signalene, men mangler i Safari før 17.4, og Next støtter
  * Safari fra 16.4.
  */
-export async function hentJson<T>(sti: string, signal?: AbortSignal): Promise<T> {
+export async function hentJson<T>(sti: string, signal?: AbortSignal, valg: Kallvalg = {}): Promise<T> {
+  const { tidsgrense = TIDSGRENSE_MS, ...foresporsel } = valg;
   const kontroller = new AbortController();
   const avbryt = () => kontroller.abort(signal?.reason);
   if (signal?.aborted) {
@@ -55,10 +62,10 @@ export async function hentJson<T>(sti: string, signal?: AbortSignal): Promise<T>
   signal?.addEventListener('abort', avbryt);
   const klokke = setTimeout(
     () => kontroller.abort(new DOMException('API-et svarte ikke i tide', 'TimeoutError')),
-    TIDSGRENSE_MS,
+    tidsgrense,
   );
   try {
-    const svar = await fetch(`${apiBase()}${sti}`, { signal: kontroller.signal });
+    const svar = await fetch(`${apiBase()}${sti}`, { ...foresporsel, signal: kontroller.signal });
     if (svar.ok) {
       return (await svar.json()) as T;
     }
