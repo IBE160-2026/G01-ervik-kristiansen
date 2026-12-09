@@ -39,7 +39,7 @@ Ingenting er committet ennå. Specen og `sprint-status.yaml` står som `in-progr
 
 **Backend:**
 - `backend/src/marin/api/app.py`:
-  - `POST /api/prognose` bygger kjernens `AnleggInfo`, `Telling`, `Serie` og `Uke` fra bodyen, sjekker analyseuka mot `alle_uker` fra første til siste telling og gir svaret fra `bygg_detaljsvar` med `kilde=opplastet` og samme usikkerhetstekst som anleggene i utdraget.
+  - `POST /api/prognose` bygger kjernens `AnleggInfo`, `Telling`, `Serie` og `Uke` fra bodyen, sjekker at analyseuka ligger fra første til siste telling og gir svaret fra `bygg_detaljsvar` med `kilde=opplastet` og samme usikkerhetstekst som anleggene i utdraget.
   - `ValueError`, `TypeError` og `ArithmeticError` gir 422 i FastAPIs form. Det gjelder også når `bygg_detaljsvar` regner (år 1, år 9999, og en trend over omtrent 1e26).
   - En ny felles handler for `RequestValidationError` gjør NaN og uendelig om til tekst. Tidligere ga NaN, `Infinity` og `1e400` i JSON-bodyen 500, fordi svaret ikke kunne skrives som JSON.
 - **Tester:** `backend/tests/test_api_prognose_opplastet.py` er ny. Den sjekker:
@@ -99,7 +99,12 @@ Ingenting er committet ennå. Specen og `sprint-status.yaml` står som `in-progr
 - FR6b (3), med Vercel som eget punkt;
 - «bygg fra specen».
 
+**Etter kodegjennomgangen (samme dag):**
+- **`app.py`:** analyseuka sjekkes med `serie.tellinger[0].uke <= analyseuke <= serie.tellinger[-1].uke` i stedet for å slå opp i `alle_uker`. Resultatet er det samme, fordi `Uke` alltid er gyldig og sorteres kronologisk. En body med tellinger i uke 1, år 1 og uke 52, år 9999 tar nå omtrent 5 ms (median 4,6–6,1 ms), mot 0,7–1,5 s før. `test_api_prognose_opplastet.py` og `test_api_app.py`: 81 bestått.
+- **`opplastetkobling.test.tsx`:** en ny test sjekker at hentingen får setteren fra `useState`, og at velgeren og «Prøv igjen» går til hentingen. Den feiler hvis setteren, `velg` eller `provIgjen` kobles fra i `Detaljer.tsx` (prøvd).
+- **`deferred-work.md`:** punktet om y-aksen fra 2.8 har fått «Løst 2026-12-09 (Story 3.4)».
+- Punktet om `alle_uker` er lukket i `issues.md`.
+
 ### Åpne punkter
-- **Story 3.4, neste steg:** kodegjennomgang. Deretter commit, PR og kontroll på Vercel av detaljsiden med opplastede data og FR6b (3). Fjern så «ikke på Vercel ennå» i README.
-- **`alle_uker` i `POST /api/prognose`:** sjekken lager alle ukene fra første til siste telling. En body fra år 1 til 9999 gir omtrent 521 000 uker og tar omtrent 0,7 s. Vurder å sjekke uka uten å lage lista.
+- **Story 3.4, neste steg:** commit, PR og kontroll på Vercel av detaljsiden med opplastede data og FR6b (3). Fjern så «ikke på Vercel ennå» i README.
 - **Forhåndshenting av RSC-filer:** den statiske eksporten gir 404 når `/opplasting/` og `/anlegg/` forhåndshentes (`__next.<side>.__PAGE__.txt` mot `__next.<side>/__PAGE__.txt`). Lenkene som forhåndshentes, fantes før 3.4, så feilen kommer trolig ikke fra 3.4, men det er ikke prøvd på `main`. Se om Vercel gjør det samme, og om FastAPI bør svare på begge stiene.
