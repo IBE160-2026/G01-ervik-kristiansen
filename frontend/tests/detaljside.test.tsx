@@ -462,3 +462,101 @@ describe('«Sist viste anlegg»', () => {
     expect(tegnSiden({ anlegg: LANGHOLMEN, valgt: VALGT, svar: lagSvar(VARSEL) })).not.toContain('Sist viste anlegg');
   });
 });
+
+describe('opplastede data (Story 3.4)', () => {
+  const TESTVIK = { lokalitetsnr: 10001, navn: 'Testvik', kommune: 'Hitra', fylke: 'Trøndelag' };
+  const FILNAVN = 'gyldig_tre_anlegg.xlsx';
+  const LINJE =
+    '<p class="text-meta-mobile desktop:text-meta wrap-anywhere"><span class="font-[700]">Dine opplastede tall:</span> gyldig_tre_anlegg.xlsx</p>';
+  const opplastet = (anlegg: Detaljsvar['anlegg'] = TESTVIK) =>
+    lagSvar(VARSEL, { kilde: 'opplastet', anlegg, analyseuke: { ar: 2026, uke: 2 } });
+
+  /** Siden for opplastede data med `filnavn`. */
+  function tegnOpplastet(endring: Partial<Detaljtilstand>, filnavn = FILNAVN): string {
+    return renderToStaticMarkup(
+      <Detaljvisning
+        tilstand={lagTilstand(endring)}
+        velg={vi.fn()}
+        provIgjen={vi.fn()}
+        tittel={{ current: null }}
+        filnavn={filnavn}
+      />,
+    );
+  }
+
+  it('statusboksen har «Dine opplastede tall: {filnavn}» rett under stedslinja, i `meta`', () => {
+    const html = renderToStaticMarkup(<Statusboks svar={opplastet()} filnavn={FILNAVN} />);
+    expect(synlig(html)).toBe(
+      'Status Testvik Lokalitetsnr. 10001 · Hitra, Trøndelag Dine opplastede tall: gyldig_tre_anlegg.xlsx ' +
+        'Prognose regnet fra uke 2, 2026 ✕ Varsel: grensen nås om 2 uker (uke 16) Forklaringen fra API-et.',
+    );
+    expect(html).toContain(`<p class="text-meta-mobile desktop:text-meta">Lokalitetsnr. 10001 · Hitra, Trøndelag</p>${LINJE}`);
+  });
+
+  it('linja har samme tekstfarge som boksen, og bare «Dine opplastede tall:» har vekt 700', () => {
+    const html = renderToStaticMarkup(<Statusboks svar={opplastet()} filnavn={FILNAVN} />);
+    const linje = html.slice(html.indexOf(LINJE), html.indexOf(LINJE) + LINJE.length);
+    expect(linje).not.toMatch(/text-(ink|status|accent)/);
+    expect(linje.match(/font-/g)).toEqual(['font-']);
+    expect(klasser(html, 'section')).toContain('text-status-red-on-fill');
+  });
+
+  it('linja står i selve boksen, så den er med i et skjermbilde av boksen', () => {
+    const html = renderToStaticMarkup(<Statusboks svar={opplastet()} filnavn={FILNAVN} />);
+    expect(html.indexOf(LINJE)).toBeGreaterThan(html.indexOf('<section'));
+    expect(html.indexOf(LINJE)).toBeLessThan(html.indexOf('</section>'));
+  });
+
+  it('uten filnavn er det ingen linje, som for anleggene i utdraget', () => {
+    expect(renderToStaticMarkup(<Statusboks svar={lagSvar(VARSEL)} />)).not.toContain('Dine opplastede tall');
+  });
+
+  it('uten sted står linja rett under navnet', () => {
+    const uten = { lokalitetsnr: null, navn: 'Testvik', kommune: null, fylke: null };
+    const html = renderToStaticMarkup(<Statusboks svar={opplastet(uten)} filnavn={FILNAVN} />);
+    expect(html).toContain(`<p class="text-status-name wrap-anywhere">Testvik</p>${LINJE}`);
+  });
+
+  it('tittelen, fanetittelen og navnet i boksen er navnet fra fila, og stedslinja har kommune og fylke', () => {
+    const html = tegnOpplastet({ anlegg: TESTVIK, valgt: { ar: 2026, uke: 2 }, svar: opplastet() });
+    expect(html).toContain('<title>Testvik – Marin</title>');
+    expect(html).toMatch(/<h1[^>]*>Testvik<\/h1><p[^>]*>Lokalitetsnr\. 10001 · Hitra, Trøndelag<\/p>/);
+    expect(html).toContain('<p class="text-status-name wrap-anywhere">Testvik</p>');
+    expect(html).toContain(LINJE);
+  });
+
+  it('uten navn er tittelen, fanetittelen og navnet i boksen filnavnet', () => {
+    const uten = { lokalitetsnr: null, navn: null, kommune: null, fylke: null };
+    const html = tegnOpplastet(
+      { anlegg: uten, valgt: { ar: 2026, uke: 2 }, svar: opplastet(uten) },
+      'egne_tall.csv',
+    );
+    expect(html).toContain('<title>egne_tall.csv – Marin</title>');
+    expect(html).toMatch(/<h1[^>]*>egne_tall\.csv<\/h1>/);
+    expect(html).toContain('<p class="text-status-name wrap-anywhere">egne_tall.csv</p>');
+    expect(html).not.toContain('Uten navn');
+  });
+
+  it('viser grafen, tabellen og usikkerhetsteksten, og ikke «Sist viste anlegg»', () => {
+    const html = tegnOpplastet({ anlegg: TESTVIK, valgt: { ar: 2026, uke: 2 }, svar: opplastet() });
+    for (const del of ['<section', '<figure>', '<table', 'Usikkerhetsteksten.']) {
+      expect(html).toContain(del);
+    }
+    expect(html).not.toContain('Sist viste anlegg');
+  });
+
+  it('mens prognosen hentes, står navnet og velgeren med ukene fra fila, og lastetilstanden', () => {
+    const html = tegnOpplastet({ anlegg: TESTVIK, valgt: { ar: 2026, uke: 42 } });
+    expect(html).toMatch(/<h1[^>]*>Testvik<\/h1>/);
+    expect(html).toContain('<select');
+    expect(synlig(html.slice(html.indexOf('<section')))).toBe('Status Regner ut prognose …');
+    expect(html).not.toContain('Dine opplastede tall');
+  });
+
+  it('feil gir meldingen og «Prøv igjen», som for anleggene i utdraget', () => {
+    const html = tegnOpplastet({ anlegg: TESTVIK, valgt: { ar: 2026, uke: 2 }, feilet: true });
+    expect(html).toMatch(/<p role="status" aria-live="polite"[^>]*>Marin fikk ikke svar fra serveren\. Prøv igjen om litt\.<\/p>/);
+    expect(html).toMatch(/<button type="button"[^>]*>Prøv igjen<\/button>/);
+    expect(html).not.toMatch(/<section|<table/);
+  });
+});

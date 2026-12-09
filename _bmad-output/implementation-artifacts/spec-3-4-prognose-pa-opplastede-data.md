@@ -2,7 +2,7 @@
 title: 'Story 3.4: Prognose på opplastede data'
 type: 'feature'
 created: '2026-12-08'
-status: 'ready-for-dev'
+status: 'done'
 route: 'dispatch'
 baseline_commit: 'e9c2586ff3a2bed8818e4569e21a728d7c98f1b6'
 review_loop_iteration: 0
@@ -88,16 +88,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `backend/src/marin/api/app.py` -- bygg ruta: lag kjernens `Serie` og `Uke` fra bodyen, sjekk analyseuka mot `alle_uker` og gjør `ValueError`, `TypeError` og `ArithmeticError` om til 422 -- AD-13, AD-14
-- [ ] `backend/tests/` -- tester for svaret, «Samme tall» og hver ugyldige body -- matrisen
-- [ ] `frontend/src/api/prognose.ts` (ny) -- `hentOpplastetPrognose(foresporsel, signal)` med JSON-body -- AD-3
-- [ ] `frontend/src/lib/opplastetData.ts` (ny) og lytteren i `frontend/src/app/layout.tsx` -- AD-15
-- [ ] `frontend/src/lib/detaljutfall.ts` og `frontend/src/components/Detaljer.tsx` -- hentingen og visningen for `opplastet=1`
-- [ ] `frontend/src/components/Statusboks.tsx` og `frontend/src/tekster.ts` -- linja for opplastede data -- FR25a
-- [ ] `frontend/src/components/Opplastingsskjema.tsx` -- `sett` og `router.push` ved gyldige valg, og `tom` ved ny fil
-- [ ] `frontend/src/lib/graf.ts` -- stegene 10, 20, 50, 100 … over 25, så aksen har høyst 5 steg -- avgjort 2026-12-08
-- [ ] `frontend/tests/` -- `opplastetData` (`sett`, `hent`, `tom`, ingen nettleserlagring, ingen tømming ved dobbel montering i Strict Mode), lytteren, hentingen, siden og koblingen fra skjemaet
-- [ ] `README.md` -- kryss av FR6b (3) etter kontroll, og en rad for detaljsiden med opplastede data
+- [x] `backend/src/marin/api/app.py` -- bygg ruta: lag kjernens `Serie` og `Uke` fra bodyen, sjekk analyseuka mot `alle_uker` og gjør `ValueError`, `TypeError` og `ArithmeticError` om til 422 -- AD-13, AD-14
+- [x] `backend/tests/` -- tester for svaret, «Samme tall» og hver ugyldige body -- matrisen
+- [x] `frontend/src/api/prognose.ts` (ny) -- `hentOpplastetPrognose(foresporsel, signal)` med JSON-body -- AD-3
+- [x] `frontend/src/lib/opplastetData.ts` (ny) og lytteren i `frontend/src/app/layout.tsx` -- AD-15
+- [x] `frontend/src/lib/detaljutfall.ts` og `frontend/src/components/Detaljer.tsx` -- hentingen og visningen for `opplastet=1`
+- [x] `frontend/src/components/Statusboks.tsx` og `frontend/src/tekster.ts` -- linja for opplastede data -- FR25a
+- [x] `frontend/src/components/Opplastingsskjema.tsx` -- `sett` og `router.push` ved gyldige valg, og `tom` ved ny fil
+- [x] `frontend/src/lib/graf.ts` -- stegene 10, 20, 50, 100 … over 25, så aksen har høyst 5 steg -- avgjort 2026-12-08
+- [x] `frontend/tests/` -- `opplastetData` (`sett`, `hent`, `tom`, ingen nettleserlagring, ingen tømming ved dobbel montering i Strict Mode), lytteren, hentingen, siden og koblingen fra skjemaet
+- [x] `README.md` -- kryss av FR6b (3) etter kontroll, og en rad for detaljsiden med opplastede data
 
 **Acceptance Criteria:**
 - Given det bygde appen og `gyldig_tre_anlegg.xlsx`, when Kari velger et anlegg og trykker «Vis prognose», then viser `/anlegg/?opplastet=1` statusboksen med «Dine opplastede tall: gyldig_tre_anlegg.xlsx», grafen, tabellen, usikkerhetsteksten og ukene fra fila.
@@ -109,6 +109,26 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+Blind Hunter (BH), Edge Case Hunter (ECH) og Verification Gap (VG), 2026-12-09. 16 funn (13 + 2 + 1), 15 rader etter sammenslåing av like funn. Hovedøkta kontrollerte påstandene mot koden.
+
+| # | Funn | Dom | Begrunnelse | Rute |
+|---|------|-----|-------------|------|
+| VG1 | Ingen test kjører koblingen i `Opplastingsdetaljer`: `vis` til `lagDetaljhenter`, `velg` og `provIgjen` | medium | Riktig: mocken av `lagDetaljhenter` kaster `vis`, setteren fra `useState` gjør ingenting, og ingen test kaller `velg` eller `provIgjen` på visningen. | patch: `tests/opplastetkobling.test.tsx` |
+| BH1, ECH1 | Ukesjekken bygger hele `alle_uker`-lista, så en body med tellinger fra år 1 til 9999 tar 1,1–1,5 s | medium | Riktig: `alle_uker` lager én `Uke` per uke i området (`kjerne/uker.py:52`). `Uke` er `order=True` og validert, så en sammenligning av området gir samme svar. | patch: `fra <= analyseuke <= til` i `app.py` |
+| BH2 | `POST /api/prognose` godtar år og lusetall som `POST /api/opplasting` avviser (år 1–9999, tall opp mot 1e26) | low | Riktig, men frontend sender bare data fra opplastingen, så Kari møter det ikke. En felles sjekk i begge rutene er mer enn en direkte retting. Den kostbare delen er rettet i BH1. | avvist |
+| BH3 | `TypeError` og den brede `except` rundt `bygg_detaljsvar` gjør fremtidige serverfeil til 422 | low | Ingen vei fra en validert body gir `TypeError` i dag, så det gjelder bare en fremtidig feil. Oppgavelista ber om `TypeError` til 422. Smalere unntak og logging er mer enn en direkte retting. | avvist |
+| BH4 | 422 vises som «Marin fikk ikke svar …» med «Prøv igjen» som aldri lykkes | low | Den låste delen sier at feil gir «Marin fikk ikke svar …» og «Prøv igjen», som for anleggene i utdraget, der 422 også gir `feil`. 422 skjer bare med en body som ikke kommer fra opplastingen. | avvist |
+| BH5 | Etikettene på y-aksen viser «500,0» og «100000,0» | low | Riktig, men det er formatet med én desimal fra DESIGN.md, som før 3.4 ga «25,0». Tall fra 1e20 avvises av opplastingen, så `toFixed` gir aldri «1e+21». | avvist |
+| BH6 | `ukjent` er valgfri i `lagDetaljhenter`, så en ny kaller med nummer kan glemme 404 | low | Bare to kallere, og `Anleggsdetaljer` sender `ukjent` (`Detaljer.tsx:131`). En merket union er mer enn en direkte retting. | avvist |
+| BH7 | `Opplastingsdetaljer` er nesten en kopi av `Anleggsdetaljer` | low | Riktig, men ingen feil følger av det i dag. En felles hook er en omskriving, ikke en retting. | avvist |
+| BH8 | Adressekonstantene står i to moduler | false | `lib/adresser.ts` er dokumentert som adressene søket og toppfeltet bruker, ikke alle adressene i appen. | avvist |
+| BH9 | Kari får ingen forklaring når opplastede data er borte etter ny lasting eller en lenke | low | Den låste delen bestemmer `router.replace('/opplasting/')` uten data. En melding er ny utforming. | avvist |
+| BH10 | `test_ruta_lagrer_ingenting` sjekker bare identiteten i `app.state` | low | Riktig at testen er svakere enn navnet, men ruta har ingen skriving (lest i diffen). Å sammenligne innholdet i datasettet er mer enn en direkte retting. | avvist |
+| BH11 | Oppføringen fra Story 2.8 om over 5 steg i `deferred-work.md` har ingen «Løst»-notis | low | Riktig: linje 71–72 mangler notisen som andre løste oppføringer har. | patch: notis i `deferred-work.md` |
+| BH12 | `font-[700]` er en egen verdi uten grunn, og unntakslista er utvidet | false | `font-[700]` stod alt i `egne-verdier.test.ts` fra Story 3.3 (linje 39 i `e9c2586`). Diffen endrer bare kommentaren. | avvist |
+| BH13 | Rekkefølgen i AD-15 (siden leser før lytteren tømmer) kontrolleres bare av Playwright-skriptet utenfor repoet | medium | Riktig, men repoet har ingen nettlesertester, som i 2.9. Scenariene står i README-sjekklisten. | defer |
+| ECH2 | `router.push` kan bli en full sidelasting ved versjonsskjevhet etter en publisering, og da er dataene borte | maybe-false | Kan ikke avgjøres lokalt. Agenten så 404 i konsollen for prefetch av `__next.<side>.__PAGE__.txt`, men navigeringen virket. Avgjøres på Vercel. | defer (medium hvis sant) |
 
 ## Design Notes
 

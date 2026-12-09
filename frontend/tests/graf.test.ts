@@ -65,8 +65,29 @@ describe('skalaen på y-aksen', () => {
     [8.3, 10, [10, 8, 6, 4, 2, 0]],
     [10.1, 15, [15, 10, 5, 0]],
     [25, 25, [25, 20, 15, 10, 5, 0]],
+    // Over 25 fortsetter stegene med 10, 20, 50, 100 … (avgjort 2026-12-08).
+    [25.01, 30, [30, 20, 10, 0]],
+    [50, 50, [50, 40, 30, 20, 10, 0]],
+    [50.1, 60, [60, 40, 20, 0]],
+    [100, 100, [100, 80, 60, 40, 20, 0]],
+    [100.5, 150, [150, 100, 50, 0]],
+    [250, 250, [250, 200, 150, 100, 50, 0]],
+    [450, 500, [500, 400, 300, 200, 100, 0]],
+    [1234, 1500, [1500, 1000, 500, 0]],
+    [99999, 100000, [100000, 80000, 60000, 40000, 20000, 0]],
   ])('høyeste verdi %s gir toppen %d', (hoyest, topp, verdier) => {
     expect(skala([punkt(hoyest)])).toEqual({ topp, verdier });
+  });
+
+  it('har 3 til 5 steg, og toppen har plass til den høyeste verdien', () => {
+    const verdier = [0, 0.33, 0.61, 1, 1.01, 2.6, 9.99, 25, 25.5, 31, 77, 101, 499, 501, 7777, 1e6, 3.3e12, 9.99e25];
+    for (const hoyest of verdier) {
+      const { topp, verdier: linjer } = skala([punkt(hoyest)]);
+      expect(linjer.length - 1, String(hoyest)).toBeLessThanOrEqual(5);
+      expect(linjer.length - 1, String(hoyest)).toBeGreaterThanOrEqual(3);
+      expect(topp, String(hoyest)).toBeGreaterThanOrEqual(hoyest);
+      expect(linjer.at(-1)).toBe(0);
+    }
   });
 
   it('går til minst 0,6 også når alle verdiene er lave', () => {

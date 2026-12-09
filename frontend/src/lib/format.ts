@@ -30,9 +30,12 @@ export function formatUke(uke: Uke): string {
   return `uke ${uke.uke}, ${uke.ar}`;
 }
 
-/** Anleggsnavnet, eller «Uten navn» når anlegget ikke har navn. */
-export function formatNavn(anlegg: Pick<AnleggInfo, 'navn'>): string {
-  return anlegg.navn === null || anlegg.navn === '' ? tekster.anlegg.utenNavn : anlegg.navn;
+/**
+ * Anleggsnavnet, eller `utenNavn` når anlegget ikke har navn. Det er «Uten navn», og filnavnet for
+ * opplastede data (Story 3.4).
+ */
+export function formatNavn(anlegg: Pick<AnleggInfo, 'navn'>, utenNavn: string = tekster.anlegg.utenNavn): string {
+  return anlegg.navn === null || anlegg.navn === '' ? utenNavn : anlegg.navn;
 }
 
 /**

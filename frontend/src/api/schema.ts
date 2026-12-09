@@ -100,7 +100,8 @@ export interface paths {
          * @description Prognosen for et anlegg fra en opplastet fil, med området og analyseuka i bodyen (FR25, FR25a).
          *
          *     `omrade` er `sor` eller `nord`, og serveren utleder ikke området på nytt. Et annet område,
-         *     som `ukjent`, gir 422 (AD-13).
+         *     som `ukjent`, gir 422 (AD-13). Det gjør også en serie kjernen ikke godtar, og en analyseuke
+         *     som ikke er blant ukene fra første til siste telling i serien (AD-14). Ingenting lagres.
          */
         post: operations["prognose_for_opplastet"];
         delete?: never;

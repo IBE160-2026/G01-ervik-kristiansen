@@ -4,8 +4,8 @@ Startes med `uv run uvicorn marin.api.app:app` i backend/ (port 8000), med `--re
 utvikling. Rutene er søket, anlegget med de valgbare analyseukene, og prognosen for et
 anlegg og en analyseuke. Rutene regner ikke selv: prognosen settes sammen i
 `marin.api.detaljsvar` av det kjernen lager. `POST /api/opplasting` leser en opplastet fil, og
-svaret settes sammen i `marin.api.opplasting`. `POST /api/prognose` svarer 501 til Story 3.4
-bygger den (Epic 3).
+svaret settes sammen i `marin.api.opplasting`. `POST /api/prognose` gir prognosen for et anlegg
+fra en opplastet fil, med serien, området og analyseuka i bodyen, og lagrer ingenting (Epic 3).
 
 Ved oppstart leses datasett.json og backtest.json én gang og holdes i minnet. Rutene får dem
 gjennom avhengighetene `hent_datasett` og `hent_backtest`. Uten en gyldig backtest.json
@@ -19,6 +19,7 @@ etter alle `/api`-rutene, så Marin kan kjøres lokalt som én prosess (NFR1). P
 roten til backend `backend/`, så mappa finnes ikke der, og Vercel sender bare `/api/…` hit.
 """
 
+import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
@@ -27,8 +28,10 @@ from typing import Annotated, Any, Final
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from marin.api.detaljsvar import bygg_detaljsvar, til_anlegginfo
@@ -220,14 +223,101 @@ async def last_opp(
 
 
 @ruter.post("/api/prognose", summary="Hent prognosen for opplastede data")
-def prognose_for_opplastet(foresporsel: Prognoseforesporsel) -> Detaljsvar:
+def prognose_for_opplastet(foresporsel: Prognoseforesporsel, backtest: BacktestAvhengighet) -> Detaljsvar:
     """Prognosen for et anlegg fra en opplastet fil, med området og analyseuka i bodyen (FR25, FR25a).
 
     `omrade` er `sor` eller `nord`, og serveren utleder ikke området på nytt. Et annet område,
-    som `ukjent`, gir 422 (AD-13).
+    som `ukjent`, gir 422 (AD-13). Det gjør også en serie kjernen ikke godtar, og en analyseuke
+    som ikke er blant ukene fra første til siste telling i serien (AD-14). Ingenting lagres.
     """
-    # Bygges i Story 3.4. Til da svarer ruta 501, etter at FastAPI har validert bodyen.
-    raise HTTPException(status_code=501, detail="Prognose for opplastede data er ikke bygd ennå (Story 3.4).")
+    info, serie, analyseuke = _opplastede_data(foresporsel)
+    try:
+        return bygg_detaljsvar(
+            info,
+            serie,
+            foresporsel.omrade,
+            analyseuke,
+            "opplastet",
+            usikkerhetstekst=usikkerhetstekst(backtest),
+        )
+    except (ValueError, ArithmeticError) as feil:
+        # Kjernen regner ikke med uker før år 1 eller etter år 9999, og avrundingen tåler ikke tall
+        # fra omtrent 1e26. Det skjer bare med en body som ikke kommer fra en fil, men svaret er
+        # likevel 422 og ikke 500.
+        raise _ugyldig_body(("body",), "Marin kan ikke regne ut prognosen for denne serien.", None) from feil
+
+
+def _opplastede_data(foresporsel: Prognoseforesporsel) -> tuple[kjerne.AnleggInfo, kjerne.Serie, kjerne.Uke]:
+    """Kjernens anleggsinfo, serie og analyseuke fra bodyen i `POST /api/prognose` (AD-13, AD-14).
+
+    Kjernen avgjør hva som er gyldig. `Uke`, `Telling` og `Serie` gir `ValueError` eller
+    `TypeError` for en uke som ikke finnes, samme uke to ganger og negative eller ikke-endelige
+    lusetall, og avrundingen gir `ArithmeticError` for for store lusetall. Feilene blir 422 i
+    samme form som FastAPIs egne valideringsfeil. Analyseuka må være blant ukene fra første til
+    siste telling, de samme som `analyseuker` i `Opplastingssvar`.
+    """
+    info = kjerne.AnleggInfo(
+        lokalitetsnr=foresporsel.info.lokalitetsnr,
+        navn=foresporsel.info.navn,
+        kommune=foresporsel.info.kommune,
+        fylke=foresporsel.info.fylke,
+    )
+    tellinger = []
+    for nr, telling in enumerate(foresporsel.serie.tellinger):
+        try:
+            tellinger.append(kjerne.Telling(kjerne.Uke(telling.uke.ar, telling.uke.uke), telling.verdi))
+        except (ValueError, TypeError, ArithmeticError) as feil:
+            sted = ("body", "serie", "tellinger", nr)
+            raise _ugyldig_body(sted, _feiltekst(feil), telling.model_dump(mode="json")) from feil
+    try:
+        serie = kjerne.Serie(tellinger)
+    except (ValueError, TypeError) as feil:
+        raise _ugyldig_body(("body", "serie", "tellinger"), _feiltekst(feil), None) from feil
+    if not serie.tellinger:
+        raise _ugyldig_body(("body", "serie", "tellinger"), "Serien har ingen tellinger.", [])
+    ar, uke = foresporsel.analyseuke.ar, foresporsel.analyseuke.uke
+    sted = ("body", "analyseuke")
+    try:
+        analyseuke = kjerne.Uke(ar, uke)
+    except (ValueError, TypeError, ArithmeticError) as feil:
+        raise _ugyldig_body(sted, _feiltekst(feil), {"ar": ar, "uke": uke}) from feil
+    # Gyldige uker sorteres kronologisk, så dette er det samme som å slå opp i `alle_uker`
+    # mellom første og siste telling, uten å lage lista.
+    if not serie.tellinger[0].uke <= analyseuke <= serie.tellinger[-1].uke:
+        raise _ugyldig_body(sted, f"Uke {uke}, {ar} er ikke en valgbar analyseuke.", {"ar": ar, "uke": uke})
+    return info, serie, analyseuke
+
+
+def _feiltekst(feil: Exception) -> str:
+    """Feilen fra kjernen som en setning. Feil fra `decimal` har ingen lesbar tekst."""
+    tekst = "tallet er for stort" if isinstance(feil, ArithmeticError) else str(feil)
+    return f"{tekst[:1].upper()}{tekst[1:]}."
+
+
+def _ugyldig_body(sted: tuple[str | int, ...], melding: str, inndata: Any) -> RequestValidationError:
+    """422 for en body kjernen ikke godtar, med de samme feltene som FastAPIs egne valideringsfeil."""
+    return RequestValidationError([{"type": "value_error", "loc": sted, "msg": melding, "input": inndata}])
+
+
+async def _valideringsfeil(request: Request, feil: RequestValidationError) -> JSONResponse:
+    """FastAPIs egen 422 med `{detail}`, men med tall som ikke er endelige, som tekst.
+
+    Pythons JSON-leser godtar `NaN` og `Infinity` og gjør `1e400` om til uendelig. Pydantic avviser
+    tallet, men FastAPIs egen behandler tar det med i `input`, og JSON kan ikke ha det. Da ble
+    svaret 500 og ikke 422. Ellers er svaret det samme som fra FastAPIs behandler.
+    """
+    return JSONResponse(status_code=422, content={"detail": _endelig(jsonable_encoder(feil.errors()))})
+
+
+def _endelig(verdi: Any) -> Any:
+    """`verdi` med uendelig og NaN som tekst, også inne i lister og ordbøker."""
+    if isinstance(verdi, float) and not math.isfinite(verdi):
+        return str(verdi)
+    if isinstance(verdi, dict):
+        return {nokkel: _endelig(innhold) for nokkel, innhold in verdi.items()}
+    if isinstance(verdi, list):
+        return [_endelig(innhold) for innhold in verdi]
+    return verdi
 
 
 def _ukjent_api_sti(sti: str) -> None:
@@ -244,6 +334,7 @@ def lag_app(frontend_bygg: Path | None = FRONTEND_BYGG) -> FastAPI:
     """
     # operationId i skjemaet er navnet på rutefunksjonen, ikke et navn FastAPI lager fra stien.
     app = FastAPI(title="Marin", lifespan=levetid, generate_unique_id_function=lambda rute: rute.name)
+    app.add_exception_handler(RequestValidationError, _valideringsfeil)
 
     # Lokalt og på Vercel kommer frontenden fra samme opphav, så regelen brukes bare i
     # utvikling. Uten miljøvariabler kan appen ikke vite hvor den kjører, så den er alltid

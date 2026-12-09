@@ -1,20 +1,25 @@
 /**
  * Hentingen på detaljsiden (`lib/detaljutfall.ts`): anlegget, så prognosen for standarduka, og
- * prognosen på nytt når en annen analyseuke velges (AR21). `fetch` byttes ut, så testene sender
- * aldri noe over nett, og klokka er falsk, så ventetiden kan testes. Samspillet med React og
- * nettleseren sjekkes i Chrome.
+ * prognosen på nytt når en annen analyseuke velges (AR21). For opplastede data er anlegget og ukene
+ * kjent, og bare prognosen hentes, med `POST /api/prognose` (Story 3.4). `fetch` byttes ut, så
+ * testene sender aldri noe over nett, og klokka er falsk, så ventetiden kan testes. Samspillet med
+ * React og nettleseren sjekkes i Chrome.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Detaljsvar, Uke } from '@/api/typer';
+import { TIDSGRENSE_MS } from '@/api/klient';
+import type { Detaljsvar, OpplastetAnlegg, Uke } from '@/api/typer';
 import {
   type Detaljtilstand,
+  foresporsel,
   hentAnleggsvar,
   hentUke,
   lagDetaljhenter,
   START,
+  starttilstand,
   VENTETID_MS,
 } from '@/lib/detaljutfall';
+import type { OpplastetData } from '@/lib/opplastetData';
 
 const ANLEGG = { lokalitetsnr: 10560, navn: 'Kårvik', kommune: null, fylke: null };
 const UKE_43 = { ar: 2026, uke: 43 };
@@ -39,7 +44,12 @@ function svar(status: number, kropp: unknown): Response {
   return new Response(JSON.stringify(kropp), { status, headers: { 'content-type': 'application/json' } });
 }
 
-type Kall = { adresse: string; signal: AbortSignal; svar: (svaret: Response | Error) => void };
+type Kall = {
+  adresse: string;
+  signal: AbortSignal;
+  init: RequestInit | undefined;
+  svar: (svaret: Response | Error) => void;
+};
 
 /**
  * Bytter ut `fetch` med kall som venter til testen svarer på dem, eller til signalet avbrytes,
@@ -58,6 +68,7 @@ function stubFetch(avbrytes = true): Kall[] {
         kall.push({
           adresse: String(adresse),
           signal,
+          init,
           svar: (svaret) => (svaret instanceof Error ? avvis(svaret) : los(svaret)),
         });
       }),
@@ -391,5 +402,145 @@ describe('lagDetaljhenter', () => {
     andre.kall[0]?.svar(svar(200, ANLEGGSVAR));
     await tid();
     expect(andre.vist).toEqual([]);
+  });
+});
+
+describe('opplastede data (Story 3.4)', () => {
+  const UKE_2 = { ar: 2026, uke: 2 };
+  const UKE_1 = { ar: 2026, uke: 1 };
+  const UKE_52 = { ar: 2025, uke: 52 };
+  const INFO = { lokalitetsnr: 10001, navn: 'Testvik', kommune: 'Hitra', fylke: 'Trøndelag' };
+  const ANLEGGET: OpplastetAnlegg = {
+    info: INFO,
+    serie: { tellinger: [{ uke: UKE_52, verdi: 0.12 }, { uke: UKE_2, verdi: 0.31 }] },
+    omrade_utledet: 'sor',
+    omrade_tekst: 'Område: Trøndelag – grense som for sør',
+    analyseuker: [UKE_2, UKE_1, UKE_52],
+    standard_analyseuke: UKE_2,
+  };
+  const DATA: OpplastetData = { filnavn: 'gyldig_tre_anlegg.xlsx', anlegg: ANLEGGET, omrade: 'sor' };
+
+  function opplastetSvar(uke: Uke): Detaljsvar {
+    return { kilde: 'opplastet', anlegg: INFO, analyseuke: uke } as Detaljsvar;
+  }
+
+  /** Uka i bodyen til kallet, og at resten av bodyen er anlegget, serien og området. */
+  function ukeIKallet(kall: Kall | undefined): Uke {
+    expect(kall?.adresse).toBe('/api/prognose');
+    expect(kall?.init?.method).toBe('POST');
+    expect(kall?.init?.headers).toEqual({ 'Content-Type': 'application/json' });
+    const kropp = JSON.parse(String(kall?.init?.body)) as ReturnType<typeof foresporsel>;
+    expect(kropp).toEqual({ ...foresporsel(DATA, kropp.analyseuke), analyseuke: kropp.analyseuke });
+    return kropp.analyseuke;
+  }
+
+  function lagHenter(avbrytes = true) {
+    const kall = stubFetch(avbrytes);
+    const vist: Detaljtilstand[] = [];
+    const henter = lagDetaljhenter(DATA, (tilstand) => vist.push(tilstand));
+    const siste = () => vist.at(-1) ?? starttilstand(DATA);
+    return { kall, vist, henter, siste };
+  }
+
+  it('bodyen er anlegget, serien og området fra dataene, med uka', () => {
+    expect(foresporsel(DATA, UKE_1)).toEqual({
+      info: INFO,
+      serie: ANLEGGET.serie,
+      omrade: 'sor',
+      analyseuke: UKE_1,
+    });
+  });
+
+  it('starttilstanden har anlegget, ukene fra opplastingen og standarduka', () => {
+    expect(starttilstand(DATA)).toEqual({
+      ...START,
+      anlegg: INFO,
+      uker: [UKE_2, UKE_1, UKE_52],
+      valgt: UKE_2,
+    });
+    expect(starttilstand('10560')).toBe(START);
+  });
+
+  it('henter bare prognosen for standarduka, med POST og uten GET /api/anlegg', async () => {
+    const { kall, vist, henter, siste } = lagHenter();
+    henter.start();
+    await tid();
+    expect(kall).toHaveLength(1);
+    expect(ukeIKallet(kall[0])).toEqual(UKE_2);
+    expect(vist).toEqual([]);
+    kall[0]?.svar(svar(200, opplastetSvar(UKE_2)));
+    await tid();
+    expect(siste()).toEqual({ ...starttilstand(DATA), svar: opplastetSvar(UKE_2), laster: false });
+    expect(kall.every(({ adresse }) => !adresse.startsWith('/api/anlegg'))).toBe(true);
+  });
+
+  it('en ny uke gir ny POST etter 300 ms, og kallet før avbrytes', async () => {
+    const { kall, vist, henter, siste } = lagHenter(false);
+    henter.start();
+    await tid();
+    kall[0]?.svar(svar(200, opplastetSvar(UKE_2)));
+    await tid();
+    henter.velg(UKE_1);
+    expect(siste()).toMatchObject({ valgt: UKE_1, laster: true });
+    await tid(VENTETID_MS - 1);
+    expect(kall).toHaveLength(1);
+    await tid(1);
+    expect(ukeIKallet(kall[1])).toEqual(UKE_1);
+    const gammelt = kall[1];
+    henter.velg(UKE_52);
+    expect(gammelt?.signal.aborted).toBe(true);
+    gammelt?.svar(svar(200, opplastetSvar(UKE_1)));
+    await tid(VENTETID_MS);
+    expect(ukeIKallet(kall[2])).toEqual(UKE_52);
+    kall[2]?.svar(svar(200, opplastetSvar(UKE_52)));
+    await tid();
+    expect(vist.map(({ svar: svaret }) => svaret?.analyseuke)).not.toContainEqual(UKE_1);
+    expect(siste()).toMatchObject({ valgt: UKE_52, svar: opplastetSvar(UKE_52), laster: false, feilet: false });
+  });
+
+  it.each([
+    ['5xx', () => svar(503, {})],
+    ['422', () => svar(422, { detail: [] })],
+    ['404', () => svar(404, { detail: 'Not Found' })],
+    ['nettverksfeil', () => new TypeError('Failed to fetch')],
+  ])('%s gir meldingen og «Prøv igjen», som henter uka på nytt uten ventetid', async (_navn, lagSvar) => {
+    const { kall, henter, siste } = lagHenter();
+    henter.start();
+    await tid();
+    kall[0]?.svar(lagSvar());
+    await tid();
+    expect(siste()).toEqual({ ...starttilstand(DATA), laster: false, feilet: true });
+    henter.provIgjen();
+    expect(siste()).toMatchObject({ laster: true, feilet: false });
+    await tid();
+    expect(kall).toHaveLength(2);
+    expect(ukeIKallet(kall[1])).toEqual(UKE_2);
+  });
+
+  it('`hentUke` gir `feil` og ikke `ukjent` ved 404', async () => {
+    const kall = stubFetch();
+    const lofte = hentUke(DATA, UKE_1, new AbortController().signal);
+    await tid();
+    kall[0]?.svar(svar(404, { detail: 'Not Found' }));
+    await expect(lofte).resolves.toBe('feil');
+  });
+
+  it('tidsavbrudd gir meldingen', async () => {
+    const { kall, henter, siste } = lagHenter();
+    henter.start();
+    await tid(TIDSGRENSE_MS);
+    expect(kall[0]?.signal.aborted).toBe(true);
+    await tid();
+    expect(siste()).toMatchObject({ laster: false, feilet: true });
+  });
+
+  it('`stopp` avbryter kallet, og ingenting vises etterpå', async () => {
+    const { kall, vist, henter } = lagHenter();
+    henter.start();
+    await tid();
+    henter.stopp();
+    expect(kall[0]?.signal.aborted).toBe(true);
+    await tid();
+    expect(vist).toEqual([]);
   });
 });

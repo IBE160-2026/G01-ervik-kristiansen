@@ -15,23 +15,41 @@ export type Skala = { topp: number; verdier: number[] };
 const MINSTE_TOPP = 0.6;
 /** Steget på y-aksen til og med 1,0 (DESIGN.md: 0,0; 0,2; 0,4 …). */
 const VANLIG_STEG = 0.2;
-/** Stegene når verdiene går over 1,0. Det minste som gir høyst 5 steg, velges. */
+/** Stegene når verdiene går over 1,0, til og med 25. Det minste som gir høyst 5 steg, velges. */
 const STORE_STEG = [0.5, 1, 2, 5];
-const STORSTE_STEG = 5;
+/**
+ * Over 25 fortsetter stegene med 10, 20, 50, 100 … (1-2-5), så aksen aldri har mer enn 5 steg
+ * (avgjort 2026-12-08). En tastefeil som 450 i en opplastet fil gir da 0–500 med steg på 100, og
+ * ikke 90 rutenettlinjer.
+ */
+const EN_TO_FEM = [1, 2, 5];
 const FLEST_STEG = 5;
 
 /** Skalaen som har plass til alle verdiene i grafen. */
 export function skala(punkter: readonly Grafpunkt[]): Skala {
   const verdier = punkter.flatMap(({ malt, trend, grense }) => [malt, trend, grense]).filter((verdi) => verdi !== null);
   const hoyest = Math.max(MINSTE_TOPP, ...verdier);
-  const steg =
-    hoyest <= VANLIG_STEG * FLEST_STEG
-      ? VANLIG_STEG
-      : (STORE_STEG.find((stort) => hoyest <= stort * FLEST_STEG) ?? STORSTE_STEG);
+  const steg = hoyest <= VANLIG_STEG * FLEST_STEG ? VANLIG_STEG : stortSteg(hoyest);
   const antall = Math.ceil(hoyest / steg);
   // Stegene har høyst én desimal, så avrundingen fjerner bare feilen fra flyttallene.
   const verdi = (nr: number) => Math.round(nr * steg * 10) / 10;
   return { topp: verdi(antall), verdier: Array.from({ length: antall + 1 }, (_, nr) => verdi(antall - nr)) };
+}
+
+/** Det minste steget i `STORE_STEG` og så i 1-2-5-rekken fra 10 som gir høyst 5 steg opp til `hoyest`. */
+function stortSteg(hoyest: number): number {
+  const funnet = STORE_STEG.find((steg) => hoyest <= steg * FLEST_STEG);
+  if (funnet !== undefined) {
+    return funnet;
+  }
+  // Tierpotensen blir uendelig etter 10^308, så løkka stopper også for verdier som ikke er tall.
+  for (let tier = 10; Number.isFinite(tier); tier *= 10) {
+    const steg = EN_TO_FEM.map((faktor) => faktor * tier).find((kandidat) => hoyest <= kandidat * FLEST_STEG);
+    if (steg !== undefined) {
+      return steg;
+    }
+  }
+  return hoyest / FLEST_STEG;
 }
 
 /** Bredden på grenseetiketten i uker, og høyden i andeler av y-aksen, på en smal skjerm. */

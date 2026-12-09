@@ -1,20 +1,22 @@
 /**
- * Koblingen i `Opplastingsskjema` (Story 3.3): at en valgt fil sendes eller stoppes, at svaret og
- * feilen fra opplasteren blir tilstand, at fokus flyttes etter neste tegning, og at radioknappene,
- * filfeltet og «Vis prognose» kaller riktig handling. Det finnes ikke noe DOM-miljø, så
- * komponentene kalles som funksjoner, som i `husketkobling.test.tsx`. Effektene kjøres med en
- * gang, og `useRef` gir samme objekt på samme plass ved neste tegning. Stegene selv er i
- * `opplastingsutfall.test.ts`.
+ * Koblingen i `Opplastingsskjema` (Story 3.3 og 3.4): at en valgt fil sendes eller stoppes, at
+ * svaret og feilen fra opplasteren blir tilstand, at fokus flyttes etter neste tegning, at
+ * radioknappene, filfeltet og «Vis prognose» kaller riktig handling, og at «Vis prognose» med
+ * gyldige valg legger dataene i `opplastetData` og går til detaljsiden. Det finnes ikke noe
+ * DOM-miljø, så komponentene kalles som funksjoner, som i `husketkobling.test.tsx`. Effektene
+ * kjøres med en gang, og `useRef` gir samme objekt på samme plass ved neste tegning. Stegene selv
+ * er i `opplastingsutfall.test.ts`.
  */
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Opplastingsskjema, Opplastingsvisning } from '@/components/Opplastingsskjema';
+import { hent, type OpplastetData, sett, tom } from '@/lib/opplastetData';
 import { MAKS_STORRELSE, type Skjema, START } from '@/lib/opplastingsutfall';
 
 import { NORDVIK, svarMed, svarMedFeil, TESTVIK, UKJENTVIK } from './opplastingsdata';
 
-/** Hookene komponenten får, og opplasteren den lager. */
+/** Hookene komponenten får, opplasteren den lager, og ruteren. */
 const mock = vi.hoisted(() => ({
   refs: [] as Array<{ current: unknown }>,
   plass: 0,
@@ -23,6 +25,11 @@ const mock = vi.hoisted(() => ({
   levert: undefined as ((svar: unknown) => void) | undefined,
   send: vi.fn(),
   stopp: vi.fn(),
+  ruter: { push: vi.fn(), replace: vi.fn() },
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => mock.ruter,
 }));
 
 vi.mock('react', async (original) => ({
@@ -63,6 +70,9 @@ beforeEach(() => {
   mock.levert = undefined;
   mock.send.mockClear();
   mock.stopp.mockClear();
+  mock.ruter.push.mockReset();
+  mock.ruter.replace.mockReset();
+  tom();
   fokusert.length = 0;
   vi.stubGlobal('document', {
     getElementById: (id: string) => ({
@@ -161,6 +171,84 @@ describe('valgene', () => {
     expect(sisteSkjema().manglerOmrade).toBe(true);
     visning.velgOmrade('nord');
     expect(sisteSkjema().omrade).toBe('nord');
+  });
+});
+
+describe('«Vis prognose» med gyldige valg (Story 3.4)', () => {
+  /** Leser fila med `anlegg` og gir visningen etter svaret. */
+  function lest(...anlegg: Parameters<typeof svarMed>): Visning {
+    velg(tegn(), LITEN);
+    mock.levert?.(svarMed(...anlegg));
+    return tegn();
+  }
+
+  it('Excel med fylke: setter dataene med det utledede området og går så til detaljsiden', () => {
+    let vedPush: OpplastetData | null = null;
+    mock.ruter.push.mockImplementation(() => {
+      vedPush = hent();
+    });
+    lest(TESTVIK).visPrognose();
+    const forventet: OpplastetData = { filnavn: 'lusetall.xlsx', anlegg: TESTVIK, omrade: 'sor' };
+    expect(mock.ruter.push).toHaveBeenCalledExactlyOnceWith('/anlegg/?opplastet=1');
+    expect(mock.ruter.replace).not.toHaveBeenCalled();
+    expect(vedPush).toEqual(forventet);
+    expect(hent()).toEqual(forventet);
+  });
+
+  it('valgt område for et anlegg uten fylke', () => {
+    const visning = lest(TESTVIK, UKJENTVIK);
+    visning.velgAnlegg(1);
+    visning.velgOmrade('nord');
+    tegn().visPrognose();
+    expect(hent()).toEqual({ filnavn: 'lusetall.xlsx', anlegg: UKJENTVIK, omrade: 'nord' });
+    expect(mock.ruter.push).toHaveBeenCalledExactlyOnceWith('/anlegg/?opplastet=1');
+  });
+
+  it('det utledede området gjelder, også når et område var valgt for et annet anlegg', () => {
+    const visning = lest(NORDVIK, UKJENTVIK);
+    visning.velgAnlegg(1);
+    visning.velgOmrade('sor');
+    tegn().velgAnlegg(0);
+    tegn().visPrognose();
+    expect(hent()?.omrade).toBe('nord');
+  });
+
+  it.each([
+    ['uten valgt anlegg', () => lest(TESTVIK, NORDVIK)],
+    ['uten valgt område', () => lest(UKJENTVIK)],
+  ])('%s setter ingenting og går ingen steder', (_navn, lag) => {
+    lag().visPrognose();
+    expect(hent()).toBeNull();
+    expect(mock.ruter.push).not.toHaveBeenCalled();
+  });
+
+  it('mens fila leses, setter ingenting og går ingen steder', () => {
+    velg(tegn(), LITEN);
+    tegn().visPrognose();
+    expect(hent()).toBeNull();
+    expect(mock.ruter.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('en ny fil tømmer dataene (Story 3.4)', () => {
+  const DATA: OpplastetData = { filnavn: 'gammel.xlsx', anlegg: TESTVIK, omrade: 'sor' };
+
+  it('når en fil velges', () => {
+    sett(DATA);
+    velg(tegn(), LITEN);
+    expect(hent()).toBeNull();
+  });
+
+  it('også når fila er over 4 MB og ikke sendes', () => {
+    sett(DATA);
+    velg(tegn(), { name: 'stor.xlsx', size: MAKS_STORRELSE + 1 });
+    expect(hent()).toBeNull();
+  });
+
+  it('men ikke når dialogen avbrytes uten fil', () => {
+    sett(DATA);
+    velg(tegn());
+    expect(hent()).toBe(DATA);
   });
 });
 

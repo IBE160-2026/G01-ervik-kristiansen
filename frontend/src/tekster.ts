@@ -108,11 +108,16 @@ export const tekster = {
   analyseukevelger: {
     etikett: 'Analyseuke',
   },
-  /** Statusboksen (`components/Statusboks.tsx`). Statusteksten og forklaringen kommer fra API-et. */
+  /**
+   * Statusboksen (`components/Statusboks.tsx`). Statusteksten og forklaringen kommer fra API-et. For
+   * opplastede data står «Dine opplastede tall: {filnavn}» under stedslinja, med `opplastede` i vekt
+   * 700 og filnavnet etter (FR25a).
+   */
   statusboks: {
     navn: 'Status',
     laster: 'Regner ut prognose …',
     regnetFra: (uke: string) => `Prognose regnet fra ${uke}`,
+    opplastede: 'Dine opplastede tall:',
   },
   /**
    * Grafen (`components/TrendGraf.tsx`), ordrett fra skissen `key-detaljside.html` og DESIGN.md.
