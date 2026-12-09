@@ -22,3 +22,84 @@ Fredrik ba meg kjøre nettleserskriptet for 3.3 mot produksjonen og krysse av ra
 
 ### Åpne punkter
 - Story 3.4: bygg fra specen i en ny bmad-build-økt. Specen står som `ready-for-dev`.
+
+## 2026-12-09 kl. 16:26 — Fredrik Ervik
+
+### Oppgave
+Bygge Story 3.4 fra specen, med specen som eneste fasit. Til slutt skulle jeg rapportere hva som er endret, hvordan det er sjekket, og hva som gjenstår eller er risikabelt.
+
+### Plan
+- **Underlaget:** specen [spec-3-4-prognose-pa-opplastede-data.md](../../_bmad-output/implementation-artifacts/spec-3-4-prognose-pa-opplastede-data.md) og alle filene i `context:`.
+- **Backend:** ruta, så testene for matrisen.
+- **Frontend:** `opplastetData`, lytteren, hentingen, visningen, skjemaet og y-aksen, så testene.
+- **Kontroll:** Playwright i scratchpad mot bygget servert av FastAPI, i Chrome og Firefox. Så README.
+
+### Resultat
+Ingenting er committet ennå. Specen og `sprint-status.yaml` står som `in-progress`.
+
+**Backend:**
+- `backend/src/marin/api/app.py`:
+  - `POST /api/prognose` bygger kjernens `AnleggInfo`, `Telling`, `Serie` og `Uke` fra bodyen, sjekker analyseuka mot `alle_uker` fra første til siste telling og gir svaret fra `bygg_detaljsvar` med `kilde=opplastet` og samme usikkerhetstekst som anleggene i utdraget.
+  - `ValueError`, `TypeError` og `ArithmeticError` gir 422 i FastAPIs form. Det gjelder også når `bygg_detaljsvar` regner (år 1, år 9999, og en trend over omtrent 1e26).
+  - En ny felles handler for `RequestValidationError` gjør NaN og uendelig om til tekst. Tidligere ga NaN, `Infinity` og `1e400` i JSON-bodyen 500, fordi svaret ikke kunne skrives som JSON.
+- **Tester:** `backend/tests/test_api_prognose_opplastet.py` er ny. Den sjekker:
+  - svaret og usikkerhetsteksten;
+  - «Samme tall» mot `GET` for hvert 20. anlegg og 10054 i tre uker;
+  - at området i bodyen brukes som det er;
+  - uke 53 og hull i serien;
+  - 19 ugyldige bodyer og NaN/uendelig;
+  - at ingenting lagres.
+- I `test_api_app.py` er testen for 501 byttet ut. `openapi.json` og `schema.ts` er laget på nytt, og bare beskrivelsen av ruta er endret.
+
+**Frontend:**
+- **Nye filer:**
+  - `src/api/prognose.ts`;
+  - `src/lib/opplastetData.ts`, med `sett`, `hent`, `tom` og `erOpplastetAdresse`, og dataene bare i minnet;
+  - `src/components/OpplastetLytter.tsx`, som står i `<Suspense fallback={null}>` etter sidene i `layout.tsx`.
+- **`detaljutfall.ts`:** kilden er et nummer eller de opplastede dataene. Bruker `starttilstand` og `foresporsel`, og for opplastede data gir 404 en vanlig feil.
+- **`Detaljer.tsx`:**
+  - `opplastet=1` gir `OpplastedeDetaljer`. Uten data blir det `replace` til `/opplasting/`, og med data `Opplastingsdetaljer`.
+  - Ingen «Sist viste anlegg», og ingenting huskes.
+  - Navnet faller tilbake på filnavnet.
+- **`Statusboks.tsx` og `tekster.ts`:** «Dine opplastede tall: {filnavn}» står rett under stedslinja.
+- **`Opplastingsskjema.tsx`:** «Vis prognose» med gyldige valg kaller `sett` og så `router.push('/anlegg/?opplastet=1')`. En ny fil kaller `tom()`.
+- **`graf.ts`:** over 25 er stegene 10, 20, 50, 100 …, og aksen har høyst 5 steg.
+- **Tester:**
+  - nye: `prognose.test.ts`, `opplastetData.test.ts` og `opplastetkobling.test.tsx` (lytteren, rotlayouten, siden med og uten data, og dobbel montering som i Strict Mode);
+  - utvidet: `hentdetaljer.test.ts`, `detaljside.test.tsx`, `opplastingskobling.test.tsx` og `graf.test.ts`.
+
+**Kontroll:**
+- `uv run python -m pytest -q`: 1 176 bestått.
+- `npm test`: 620 bestått i 26 filer.
+- `npx tsc --noEmit` og `npm run build` er uten feil. Bygget er statisk med de samme fire sidene.
+- **Playwright 1.59** lokalt mot bygget servert av FastAPI: 53 sjekker uten feil i Chrome 158 og i Firefox 148. Skriptet ligger utenfor repoet. Det dekker:
+  - hele flyten;
+  - bytte av uke, også med piltastene;
+  - logoen, «Bytt anlegg», søket, «Søk / bytt» og «Last opp egne tall»;
+  - tilbake og fram, ny lasting og en direkte lenke;
+  - ny fane (FR6b (3));
+  - Ukjentvik med valgt område;
+  - en verdi på 450, som gir aksen 0–500;
+  - 503 og «Prøv igjen»;
+  - 320 px med et filnavn på 95 tegn.
+- **Firefox** krevde `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`, fordi `winldd` mangler i nettleserinstallasjonen i scratchpad.
+
+**README:**
+- FR6b (3) er krysset av 2026-12-09, med merknaden «ikke på Vercel ennå».
+- Ny rad «Detaljsiden med opplastede data» under Detaljside.
+- En setning om testene for opplastede data.
+
+**Funn utenfor 3.4:**
+- Next 16 forhåndshenter `/<side>/__next.<side>.__PAGE__.txt`, men eksporten skriver `__next.<side>/__PAGE__.txt`. FastAPI svarer derfor 404 på forhåndshentingen av `/opplasting/` og `/anlegg/`, og konsollen viser «Failed to load resource». Navigasjonen virker.
+- Punktet i `issues.md` om CORS for `POST` ser løst ut fra før, for `app.py` tillater `GET`, `POST` og `Content-Type`. Jeg har ikke lukket det.
+
+**Lukket i `issues.md`:**
+- y-aksen over 25;
+- 422 og ikke 500 for `POST /api/prognose`;
+- FR6b (3), med Vercel som eget punkt;
+- «bygg fra specen».
+
+### Åpne punkter
+- **Story 3.4, neste steg:** kodegjennomgang. Deretter commit, PR og kontroll på Vercel av detaljsiden med opplastede data og FR6b (3). Fjern så «ikke på Vercel ennå» i README.
+- **`alle_uker` i `POST /api/prognose`:** sjekken lager alle ukene fra første til siste telling. En body fra år 1 til 9999 gir omtrent 521 000 uker og tar omtrent 0,7 s. Vurder å sjekke uka uten å lage lista.
+- **Forhåndshenting av RSC-filer:** den statiske eksporten gir 404 når `/opplasting/` og `/anlegg/` forhåndshentes (`__next.<side>.__PAGE__.txt` mot `__next.<side>/__PAGE__.txt`). Lenkene som forhåndshentes, fantes før 3.4, så feilen kommer trolig ikke fra 3.4, men det er ikke prøvd på `main`. Se om Vercel gjør det samme, og om FastAPI bør svare på begge stiene.
