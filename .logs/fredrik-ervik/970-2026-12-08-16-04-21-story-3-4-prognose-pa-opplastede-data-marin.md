@@ -26,16 +26,17 @@ Fredrik ba meg kjøre nettleserskriptet for 3.3 mot produksjonen og krysse av ra
 ## 2026-12-09 kl. 16:26 — Fredrik Ervik
 
 ### Oppgave
-Bygge Story 3.4 fra specen, med specen som eneste fasit. Til slutt skulle jeg rapportere hva som er endret, hvordan det er sjekket, og hva som gjenstår eller er risikabelt.
+Fredrik ba om å starte `bmad-build` for Story 3.4 og gå rett til byggingen, fordi specen var ferdig fra økta 2026-12-08. Specen var eneste fasit for byggingen.
 
 ### Plan
+- **Flyten:** `bmad-build`, rendret fra repoets egen kopi i `.claude/skills/`. Specen var `ready-for-dev`, så økta gikk rett til steg 3 (bygging med en egen agent), så steg 4 (review med tre reviewere og triage) og steg 5 (lokal commit).
 - **Underlaget:** specen [spec-3-4-prognose-pa-opplastede-data.md](../../_bmad-output/implementation-artifacts/spec-3-4-prognose-pa-opplastede-data.md) og alle filene i `context:`.
 - **Backend:** ruta, så testene for matrisen.
 - **Frontend:** `opplastetData`, lytteren, hentingen, visningen, skjemaet og y-aksen, så testene.
 - **Kontroll:** Playwright i scratchpad mot bygget servert av FastAPI, i Chrome og Firefox. Så README.
 
 ### Resultat
-Ingenting er committet ennå. Specen og `sprint-status.yaml` står som `in-progress`.
+Committet lokalt i `725ed23` («Story 3.4: prognose på opplastede data») på grenen `story/3-4-prognose-pa-opplastede-data`, ikke pushet. Specen står som `done`, og storyen som `review` i `sprint-status.yaml`. `docs/refleksjonsrapport-utkast.md` dukket opp utracket under økta (laget 16:42). Den hører ikke til 3.4 og er ikke rørt.
 
 **Backend:**
 - `backend/src/marin/api/app.py`:
@@ -99,6 +100,12 @@ Ingenting er committet ennå. Specen og `sprint-status.yaml` står som `in-progr
 - FR6b (3), med Vercel som eget punkt;
 - «bygg fra specen».
 
+**Review (steg 4):** Blind Hunter, Edge Case Hunter og Verification Gap ga 16 funn, 15 rader i `## Review Triage Log` i specen. Tre ble rettet (under), elleve ble avvist med begrunnelse, og to ble utsatt i `deferred-work.md`:
+- BH13: rekkefølgen i AD-15 kontrolleres bare av Playwright-skriptet utenfor repoet.
+- ECH2: «Vis prognose» kan bli en full sidelasting, for eksempel etter en publisering, og da er dataene borte. Avgjøres på Vercel.
+
+Etter rettingene kjørte hovedøkta hele verifiseringen på nytt: `pytest` 1 176 bestått, `npm test` 621 bestått, `tsc` og `npm run build` uten feil (statisk, fire sider), og `openapi.json` og `schema.ts` uendret ved ny generering.
+
 **Etter kodegjennomgangen (samme dag):**
 - **`app.py`:** analyseuka sjekkes med `serie.tellinger[0].uke <= analyseuke <= serie.tellinger[-1].uke` i stedet for å slå opp i `alle_uker`. Resultatet er det samme, fordi `Uke` alltid er gyldig og sorteres kronologisk. En body med tellinger i uke 1, år 1 og uke 52, år 9999 tar nå omtrent 5 ms (median 4,6–6,1 ms), mot 0,7–1,5 s før. `test_api_prognose_opplastet.py` og `test_api_app.py`: 81 bestått.
 - **`opplastetkobling.test.tsx`:** en ny test sjekker at hentingen får setteren fra `useState`, og at velgeren og «Prøv igjen» går til hentingen. Den feiler hvis setteren, `velg` eller `provIgjen` kobles fra i `Detaljer.tsx` (prøvd).
@@ -106,5 +113,7 @@ Ingenting er committet ennå. Specen og `sprint-status.yaml` står som `in-progr
 - Punktet om `alle_uker` er lukket i `issues.md`.
 
 ### Åpne punkter
-- **Story 3.4, neste steg:** commit, PR og kontroll på Vercel av detaljsiden med opplastede data og FR6b (3). Fjern så «ikke på Vercel ennå» i README.
+- **Story 3.4, neste steg:** PR og kontroll på Vercel av detaljsiden med opplastede data og FR6b (3). Fjern så «ikke på Vercel ennå» i README.
+- **Full sidelasting ved «Vis prognose» (ECH2):** sjekk på forhåndsvisningen at «Vis prognose» ikke gir en ny dokumentforespørsel, og at detaljsiden viser prognosen.
+- **AD-15 uten nettlesertest i repoet (BH13):** rekkefølgen siden leser og lytteren tømmer i, kontrolleres bare av Playwright-skriptet i scratchpad.
 - **Forhåndshenting av RSC-filer:** den statiske eksporten gir 404 når `/opplasting/` og `/anlegg/` forhåndshentes (`__next.<side>.__PAGE__.txt` mot `__next.<side>/__PAGE__.txt`). Lenkene som forhåndshentes, fantes før 3.4, så feilen kommer trolig ikke fra 3.4, men det er ikke prøvd på `main`. Se om Vercel gjør det samme, og om FastAPI bør svare på begge stiene.
