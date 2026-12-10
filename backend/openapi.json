@@ -222,7 +222,7 @@
     "/api/prognose": {
       "post": {
         "summary": "Hent prognosen for opplastede data",
-        "description": "Prognosen for et anlegg fra en opplastet fil, med området og analyseuka i bodyen (FR25, FR25a).\n\n`omrade` er `sor` eller `nord`, og serveren utleder ikke området på nytt. Et annet område,\nsom `ukjent`, gir 422 (AD-13).",
+        "description": "Prognosen for et anlegg fra en opplastet fil, med området og analyseuka i bodyen (FR25, FR25a).\n\n`omrade` er `sor` eller `nord`, og serveren utleder ikke området på nytt. Et annet område,\nsom `ukjent`, gir 422 (AD-13). Det gjør også en serie kjernen ikke godtar, og en analyseuke\nsom ikke er blant ukene fra første til siste telling i serien (AD-14). Ingenting lagres.",
         "operationId": "prognose_for_opplastet",
         "requestBody": {
           "content": {

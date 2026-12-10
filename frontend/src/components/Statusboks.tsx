@@ -39,15 +39,19 @@ const STILER: Record<Farge, { boks: string; sirkel: string }> = {
 
 /**
  * Statusboksen (DESIGN.md `status-box-*`, FR9, FR15–FR15b). Den kan forstås alene i et
- * skjermbilde: navn, sted, analyseuke, status og forklaring. Tekstene fra API-et vises uendret
- * (AD-2), og bare `farge` avgjør stilen. Ingen interaktive elementer.
+ * skjermbilde: navn, sted, analyseuke, status og forklaring, og for opplastede data filnavnet
+ * (FR25a). Tekstene fra API-et vises uendret (AD-2), og bare `farge` avgjør stilen. Ingen
+ * interaktive elementer.
  *
  * `svar` er `null` mens prognosen hentes. Boksen er en region med navnet «Status», og bare
  * avsnittet med statusteksten er live. Det er det samme elementet med og uten svar, tomt mens
  * siden laster, så skjermleseren leser opp statusteksten når den kommer, men ikke resten. Derfor
  * har elementene samme plass i begge tilfellene, med `null` der noe mangler.
+ *
+ * `filnavn` gis bare for opplastede data. Da står «Dine opplastede tall: {filnavn}» under
+ * stedslinja, og filnavnet er navnet når anlegget ikke har navn.
  */
-export function Statusboks({ svar }: { svar: Detaljsvar | null }) {
+export function Statusboks({ svar, filnavn = null }: { svar: Detaljsvar | null; filnavn?: string | null }) {
   const overskriftId = useId();
   const stil = svar === null ? null : STILER[svar.status.farge];
   return (
@@ -55,7 +59,7 @@ export function Statusboks({ svar }: { svar: Detaljsvar | null }) {
       <h2 id={overskriftId} className="sr-only">
         {tekster.statusboks.navn}
       </h2>
-      {svar === null ? <Lastetekst /> : <Hode svar={svar} />}
+      {svar === null ? <Lastetekst /> : <Hode svar={svar} filnavn={filnavn} />}
       <div className={svar === null ? undefined : 'mt-statusbox-line-gap flex items-center gap-x-control-x'}>
         {svar === null || stil === null ? null : (
           <span
@@ -87,13 +91,22 @@ function Lastetekst() {
   return <p className={META}>{tekster.statusboks.laster}</p>;
 }
 
-/** Navnet, stedslinja og analyseuka øverst i boksen. */
-function Hode({ svar }: { svar: Detaljsvar }) {
+/**
+ * Navnet, stedslinja og analyseuka øverst i boksen. For opplastede data står linja med filnavnet
+ * rett under stedslinja, med samme farge som boksen (UX-DR9). Lange filnavn brytes, så boksen
+ * aldri gir vannrett rulling.
+ */
+function Hode({ svar, filnavn }: { svar: Detaljsvar; filnavn: string | null }) {
   const sted = formatSted(svar.anlegg);
   return (
     <>
-      <p className="text-status-name wrap-anywhere">{formatNavn(svar.anlegg)}</p>
+      <p className="text-status-name wrap-anywhere">{formatNavn(svar.anlegg, filnavn ?? undefined)}</p>
       {sted === '' ? null : <p className={META}>{sted}</p>}
+      {filnavn === null ? null : (
+        <p className={`${META} wrap-anywhere`}>
+          <span className="font-[700]">{tekster.statusboks.opplastede}</span> {filnavn}
+        </p>
+      )}
       <p className={`mt-statusbox-line-gap ${META}`}>{tekster.statusboks.regnetFra(formatUke(svar.analyseuke))}</p>
     </>
   );

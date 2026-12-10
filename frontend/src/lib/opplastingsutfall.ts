@@ -11,6 +11,8 @@ import { lastOpp } from '@/api/opplasting';
 import type { Omradekode, OpplastetAnlegg, Opplastingssvar } from '@/api/typer';
 import { tekster } from '@/tekster';
 
+import type { OpplastetData } from './opplastetData';
+
 /**
  * Største fil i byte (4 MB), som `MAKS_STORRELSE` i `backend/src/marin/kilder/opplasting.py`.
  * Vercel stopper forespørsler over 4,5 MB før de når API-et, så en større fil sendes ikke.
@@ -72,8 +74,11 @@ export type Fokusmal = 'feiloverskrift' | 'velgAnlegg' | 'forsteAnlegg' | 'omrad
 /** Tilstanden etter et steg, og hvor fokus skal, eller `null` når fokus blir der det er. */
 export type Steg = { skjema: Skjema; fokus: Fokusmal | null };
 
-/** Det Kari har valgt når «Vis prognose» har gyldige valg. Story 3.4 bruker det. */
-export type Valg = { filnavn: string; anlegg: OpplastetAnlegg; omrade: Omradekode };
+/**
+ * Det Kari har valgt når «Vis prognose» har gyldige valg. `Opplastingsskjema` legger det i
+ * `opplastetData` før siden går til detaljsiden (Story 3.4).
+ */
+export type Valg = OpplastetData;
 
 /** Filtypen i et filnavn, med små bokstaver og uten punktum, for eksempel `xlsx`. Uten type: tom. */
 export function filtype(filnavn: string): string {

@@ -35,7 +35,7 @@ const TILLATT: readonly string[] = [
   'grid-cols-[auto_1fr]',
   // Vekt 700 i overskriften i feilmeldingen på opplastingssiden (`error-message`, «fet
   // overskrift»). Overskriften følger `body` i størrelse, og DESIGN.md har ingen vekttokens
-  // (Story 3.3).
+  // (Story 3.3). Det samme for «Dine opplastede tall:» i statusboksen, som følger `meta` (Story 3.4).
   'font-[700]',
 ];
 

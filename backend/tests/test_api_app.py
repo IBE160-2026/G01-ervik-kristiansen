@@ -94,10 +94,11 @@ def test_opplasting_uten_filnavn_gir_422(klient, sti):
     assert [feil["loc"] for feil in svar.json()["detail"]] == [["query", "filnavn"]]
 
 
-def test_prognose_for_opplastede_data_svarer_501_til_den_er_bygd(klient):
+def test_prognose_for_opplastede_data_svarer_200_med_detaljsvar(klient):
+    # Svaret og de ugyldige bodyene testes i test_api_prognose_opplastet.py.
     svar = klient.post(PROGNOSE_OPPLASTET, json=BODY)
-    assert svar.status_code == 501
-    assert "3.4" in svar.json()["detail"]
+    assert svar.status_code == 200
+    assert (svar.json()["kilde"], svar.json()["analyseuke"]) == ("opplastet", {"ar": 2026, "uke": 42})
 
 
 @pytest.mark.parametrize("omrade", ["ukjent", "Sor"])

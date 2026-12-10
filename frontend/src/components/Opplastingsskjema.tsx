@@ -1,9 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
 
 import type { Omradekode } from '@/api/typer';
 import { formatNavn, formatSted } from '@/lib/format';
+import { OPPLASTET_ADRESSE, sett, tom } from '@/lib/opplastetData';
 import {
   anleggsvalg,
   feilboks,
@@ -101,11 +103,15 @@ export function fokusId(ider: Ider, mal: Fokusmal, skjema: Skjema): string {
  * fila sendes som rå bytes, og siden viser feilene i fila eller anleggene og området.
  *
  * Tilstanden står også i `naa`, så et svar som kommer etter en ny fil, regnes fra den nyeste
- * tilstanden. Fokus flyttes etter at tilstanden er tegnet, når et steg ber om det. «Vis prognose»
- * med gyldige valg gjør ingenting før Story 3.4 (avgjort 2026-12-08).
+ * tilstanden. Fokus flyttes etter at tilstanden er tegnet, når et steg ber om det.
+ *
+ * «Vis prognose» med gyldige valg legger filnavnet, anlegget og området i `opplastetData` og går
+ * så til `/anlegg/?opplastet=1` med `router.push`, så tilbakeknappen kommer hit igjen (Story 3.4,
+ * AD-15). En ny fil tømmer dataene.
  */
 export function Opplastingsskjema() {
   const id = useId();
+  const router = useRouter();
   const [skjema, setSkjema] = useState<Skjema>(START);
   const naa = useRef<Skjema>(START);
   const fokus = useRef<Fokusmal | null>(null);
@@ -137,6 +143,7 @@ export function Opplastingsskjema() {
     if (fil === undefined) {
       return;
     }
+    tom();
     opplaster.current?.stopp();
     const steg = nyFil(naa.current, fil);
     bruk(steg);
@@ -152,7 +159,14 @@ export function Opplastingsskjema() {
       vedFil={vedFil}
       velgAnlegg={(indeks) => bruk(velgAnlegg(naa.current, indeks))}
       velgOmrade={(omrade) => bruk(velgOmrade(naa.current, omrade))}
-      visPrognose={() => bruk(visPrognose(naa.current))}
+      visPrognose={() => {
+        const steg = visPrognose(naa.current);
+        bruk(steg);
+        if (steg.valg !== null) {
+          sett(steg.valg);
+          router.push(OPPLASTET_ADRESSE);
+        }
+      }}
     />
   );
 }

@@ -46,7 +46,7 @@ npm install    # installerer avhengighetene fra package-lock.json (trenger nett 
 npm test       # kjører alle frontendtestene med Vitest
 ```
 
-Testene i `frontend/tests/` sjekker API-klienten, formatet på lusetall, grenser og uker mot de samme vektorene som backend, og at `src/api/schema.ts` er lik det `npm run typer` lager. De tegner også detaljsiden med grafen, fargeforklaringen og analyseukevelgeren til HTML og sjekker tekstene, plasseringen av punktene og linjene i grafen, rekkefølgen, statusfargene, fanetitlene og merkingen for skjermleser, og at et valg i velgeren går videre. I hentingen sjekker de rekkefølgen, ventetiden når analyseuka byttes, og at svar for en uke som ikke lenger er valgt, ikke vises. For husket anlegg sjekker de at bare lokalitetsnummeret lagres, at appen tåler at lagringen mangler eller feiler, og når forsiden sender videre til anlegget. De sjekker også at designtokenene i `src/app/globals.css` er de samme som i frontmatteren i `_bmad-output/planning-artifacts/ux-designs/ux-Marin-2026-11-11/DESIGN.md`, og at ingen annen fil under `src/` har egne fargekoder, pikselverdier, fontnavn eller klasser med egne verdier i hakeparentes, som `p-[13px]`.
+Testene i `frontend/tests/` sjekker API-klienten, formatet på lusetall, grenser og uker mot de samme vektorene som backend, og at `src/api/schema.ts` er lik det `npm run typer` lager. De tegner også detaljsiden med grafen, fargeforklaringen og analyseukevelgeren til HTML og sjekker tekstene, plasseringen av punktene og linjene i grafen, rekkefølgen, statusfargene, fanetitlene og merkingen for skjermleser, og at et valg i velgeren går videre. I hentingen sjekker de rekkefølgen, ventetiden når analyseuka byttes, og at svar for en uke som ikke lenger er valgt, ikke vises. For husket anlegg sjekker de at bare lokalitetsnummeret lagres, at appen tåler at lagringen mangler eller feiler, og når forsiden sender videre til anlegget. For opplastede data sjekker de at dataene bare ligger i minnet, at de tømmes ved ruteskifte og ved en ny fil, og at prognosen hentes med `POST`. De sjekker også at designtokenene i `src/app/globals.css` er de samme som i frontmatteren i `_bmad-output/planning-artifacts/ux-designs/ux-Marin-2026-11-11/DESIGN.md`, og at ingen annen fil under `src/` har egne fargekoder, pikselverdier, fontnavn eller klasser med egne verdier i hakeparentes, som `p-[13px]`.
 
 Next.js sender anonym telemetri (bruksdata) over nett når `npm run dev` og `npm run build` kjøres. Slik slås den av:
 
@@ -135,8 +135,9 @@ Samspill på forsiden og i toppfeltet:
   - Kontroll: Breidvika (12594). Test: `frontend/tests/husketAnlegg.test.ts` og `husketkobling.test.tsx`.
 - [x] 2026-12-07 **FR6b (2)** Ved første besøk, eller etter at nettleserdataene er tømt, åpnes forsiden.
   - Kontroll: `/` med tom lagring, og etter at `marin.sistViste` er slettet.
-- [ ] **FR6b (3)** Etter at brukeren har sett opplastede data, viser neste åpning det sist viste innebygde anlegget, eller forsiden. Opplastede data vises aldri.
-  - Kontroll: Åpen til Epic 3, når opplasting finnes. At opplastede data ikke lagres, testes i `frontend/tests/husketAnlegg.test.ts`.
+- [x] 2026-12-09 **FR6b (3)** Etter at brukeren har sett opplastede data, viser neste åpning det sist viste innebygde anlegget, eller forsiden. Opplastede data vises aldri.
+  - Kontroll: Tobbeholmane (10054), så Nordvik fra `gyldig_tre_anlegg.xlsx` på `/anlegg/?opplastet=1`. En ny fane med `/` åpner Tobbeholmane med «Sist viste anlegg», og `localStorage` har bare `marin.sistViste` med `10054`. Uten husket anlegg åpner en ny fane forsiden. Test: `frontend/tests/husketAnlegg.test.ts` og `opplastetData.test.ts`.
+  - Kontrollert lokalt i Chrome og Firefox, ikke på Vercel ennå.
 - [x] 2026-12-07 **FR6b (4)** Finnes ikke det huskede lokalitetsnummeret lenger i datagrunnlaget, åpnes forsiden uten feilmelding.
   - Kontroll: `marin.sistViste` satt til `99999999`. Forsiden vises, og nøkkelen er borte.
 - [x] 2026-12-07 **FR6b (5)** Nettleseren inneholder ingen lusetall fra Marin, bare lokalitetsnummeret.
@@ -257,6 +258,16 @@ Samspill med grafen:
 - [ ] **Etikettene i grafen** dekker ikke hverandre, ved 100 % og 200 % tekst.
   - Avvik: grense- og kryssingsetiketten kan ligge over hverandre når grensen er lav på aksen: ved 200 % tekst for 11971 uke 10 og 13837 uke 2, 2026, og ved 100 % tekst for 11971 uke 10. Det rettes ikke i 2.11, fordi en robust retting krever måling i nettleseren eller ny utforming. Står i `.logs/fredrik-ervik/issues.md`.
 
+Samspill med opplastede data:
+
+- [x] 2026-12-09 **Detaljsiden med opplastede data** (Story 3.4), med `gyldig_tre_anlegg.xlsx`:
+  - «Vis prognose» gir `/anlegg/?opplastet=1` med statusboksen, «Dine opplastede tall: gyldig_tre_anlegg.xlsx» under stedslinja, grafen, tabellen, usikkerhetsteksten og ukene fra fila, uten «Sist viste anlegg». Prognosen hentes med `POST /api/prognose`, og nettleserlagringen er tom.
+  - Bytte uke gir én ny forespørsel 300 ms etter valget, også med piltastene tre ganger raskt.
+  - Logoen, «Bytt anlegg», søket, «Søk / bytt» og «Last opp egne tall» tømmer dataene. Tilbake og så fram, ny lasting og en lenke til `/anlegg/?opplastet=1` uten data gir opplastingssiden.
+  - Serverfeil gir meldingen og «Prøv igjen». En fil der høyeste verdi er 450, gir y-aksen 0–500 med steg på 100.
+  - 320 px med et filnavn på 95 tegn gir ingen vannrett rulling, og filnavnet brytes inne i statusboksen.
+  - Kontrollert 2026-12-09 med Playwright 1.59, lokalt mot bygget: 53 sjekker uten feil i både Chrome 158 og Firefox 148. Ikke kontrollert på Vercel ennå.
+
 ### Gråtoner og deuteranopi
 
 Bildene er tatt i Chrome med Rendering → Emulate vision deficiencies (Achromatopsia og Deuteranopia) og beskåret til statusboksen, uke 42, 2026 (UX-DR33).
@@ -290,7 +301,7 @@ Skriptene dobler tekststørrelsene (`--text-*`) for 200 % tekst og legger teksta
 UX-DR32, på forsiden, i treflisten og på detaljsiden.
 
 - [x] 2026-12-07 **Tab og Shift+Tab** når alt, i leserekkefølgen: logoen, søkefeltet og «Søk» eller «Søk / bytt», «Bytt anlegg», radene i treflisten og analyseukevelgeren. Statusboksen, grafen og tabellen har ingen stopp.
-  - Fra Story 3.3 er lenken «Last opp egne tall» siste stopp i toppfeltet på alle sider. Kontrollert lokalt i Chrome og Firefox 2026-12-08, ikke på Vercel ennå.
+  - Fra Story 3.3 er lenken «Last opp egne tall» siste stopp i toppfeltet på alle sider. Kontrollert 2026-12-08 lokalt og i produksjonen på Vercel, i Chrome og Firefox.
 - [x] 2026-12-07 **Enter og mellomrom:** Enter i søkefeltet søker, Enter på en lenke eller en rad i treflisten åpner den, og Enter og mellomrom på knappene virker.
 - [x] 2026-12-07 **Piltastene** i den lukkede analyseukevelgeren bytter uke.
   - Kontrollert i Windows, ikke på Mac.
@@ -301,12 +312,12 @@ UX-DR32, på forsiden, i treflisten og på detaljsiden.
 - [x] 2026-12-07 **Språk:** siden har `lang="nb"`.
 - [ ] **Skjermleser:** når detaljsiden åpnes, leses navnet på anlegget og så statusteksten. Når uka byttes, leses bare den nye statusoverskriften. Gruppen kontrollerer med en ekte skjermleser.
 - [ ] **Safari:** forsiden og detaljsiden virker i Safari på iPhone eller Mac, også fargeforklaringen i rutenett. Gruppen kontrollerer.
-- [ ] **Opplastingssiden** (Story 3.3) med tastatur:
+- [x] 2026-12-08 **Opplastingssiden** (Story 3.3) med tastatur:
   - Tab når «Velg fil», radioknappene og «Vis prognose», og piltastene bytter område.
   - Fokus går til feiloverskriften ved feil i fila, og til neste steg etter en fil uten feil.
   - Feltet beholder den valgte fila, og den samme fila kan velges på nytt.
   - Det samme gjelder ved 320 px uten vannrett rulling.
-  - Kontrollert lokalt 2026-12-08 med Playwright 1.59: 85 sjekker i Chrome 158 og 84 i Firefox 148, uten feil. Raden krysses av når den er kontrollert på Vercel.
+  - Kontrollert 2026-12-08 med Playwright 1.59, lokalt mot bygget og i produksjonen på Vercel etter flettingen av PR #24 (`19c2442`). Begge steder ga 85 sjekker i Chrome 158 og 84 i Firefox 148, uten feil. Sjekken av tilgjengelighetstreet kjøres bare i Chrome.
 
 ### Ytelse
 

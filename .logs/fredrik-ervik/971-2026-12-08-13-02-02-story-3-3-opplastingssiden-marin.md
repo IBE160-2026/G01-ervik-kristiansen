@@ -72,3 +72,41 @@ Fredrik: «Push og lag pr».
 
 ### Åpne punkter
 - Kontroller opplastingssiden i nettleseren på Vercel og kryss av radene i README (står fra før i `issues.md`).
+
+## 2026-12-08 kl. 13:27 — Fredrik Ervik
+
+### Oppgave
+Fredrik flettet PR #24 selv (`gh pr merge 24 --merge`).
+
+### Plan
+- Se at Vercel bygger flettingen til produksjon, og gjøre en røyktest der.
+- Lage neste gren fra `main` og sette 3.3 til `done` der, som etter tidligere flettinger.
+
+### Resultat
+- **Flettingen** `19c2442` ble bygget av Vercel uten feil.
+- **Røyktest i produksjonen** (https://g01-ervik-kristiansen.vercel.app):
+  - `/opplasting/` har fanetittelen, «Velg fil» og lagringsnotisen;
+  - forsiden har lenken «Last opp egne tall»;
+  - den gyldige testfila ga HTTP 200 med 3 anlegg på 1,3 s.
+- **Grenen** `story/3-4-prognose-pa-opplastede-data` er laget fra `main`, med en commit som setter 3.3 til `done` i sprint-status. Story 3.4 er ikke startet.
+- Nettleserskriptet er ikke kjørt mot produksjonen, så radene i README står fortsatt åpne.
+
+### Åpne punkter
+- Kontroller opplastingssiden i nettleseren på Vercel og kryss av radene i README (står fra før i `issues.md`).
+
+## 2026-12-08 kl. 15:20 — Fredrik Ervik
+
+### Oppgave
+Fredrik: «Kjør nettleserskriptet mot produksjonen og kryss av radene. Deretter start på 3.4».
+
+### Plan
+- Kjøre `s33/sjekk-pw.mjs` mot produksjonen med adressen som miljøvariabel (`BASE`), i Chrome og Firefox.
+- Krysse av radene i README på grenen for 3.4.
+
+### Resultat
+- **Produksjonen** (https://g01-ervik-kristiansen.vercel.app, flettingen `19c2442`): 85 av 85 sjekker i Chrome 158 og 84 av 84 i Firefox 148, det samme som lokalt.
+- **README** (`ab09d21`): raden «Opplastingssiden» er krysset av 2026-12-08, og underpunktet i Tab-raden sier at lenken er kontrollert lokalt og i produksjonen.
+- Punktet om kontroll på Vercel er krysset av i `issues.md`.
+
+### Åpne punkter
+- Android, ekte skjermleser og Safari for opplastingssiden (står fra før i `issues.md`).
