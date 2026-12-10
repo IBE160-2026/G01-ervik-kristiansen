@@ -117,3 +117,22 @@ Etter rettingene kjørte hovedøkta hele verifiseringen på nytt: `pytest` 1 176
 - **Full sidelasting ved «Vis prognose» (ECH2):** sjekk på forhåndsvisningen at «Vis prognose» ikke gir en ny dokumentforespørsel, og at detaljsiden viser prognosen.
 - **AD-15 uten nettlesertest i repoet (BH13):** rekkefølgen siden leser og lytteren tømmer i, kontrolleres bare av Playwright-skriptet i scratchpad.
 - **Forhåndshenting av RSC-filer:** den statiske eksporten gir 404 når `/opplasting/` og `/anlegg/` forhåndshentes (`__next.<side>.__PAGE__.txt` mot `__next.<side>/__PAGE__.txt`). Lenkene som forhåndshentes, fantes før 3.4, så feilen kommer trolig ikke fra 3.4, men det er ikke prøvd på `main`. Se om Vercel gjør det samme, og om FastAPI bør svare på begge stiene.
+
+## 2026-12-10 kl. 17:26 — Fredrik Ervik
+
+### Oppgave
+Fredrik spurte hva neste steg i prosjektet er, og ba meg deretter pushe grenen og lage PR for Story 3.4.
+
+### Plan
+- Lese `sprint-status.yaml`, loggen og `issues.md` for å finne neste steg.
+- Pushe `story/3-4-prognose-pa-opplastede-data` og lage PR til `main` i samme form som PR #24.
+
+### Resultat
+- **Neste steg:** 3.4 står som `review`, og grenen lå 4 commits foran origin uten PR. Etter 3.4 gjenstår 3.5 (CSV med komma) og 3.6 (norsk CSV). Jeg anbefalte å bli ferdig med 3.4 og 3.5 10.–11.12, kutte 3.6 slik planen allerede åpner for, og bruke tiden fram til 15.12 på refleksjonsrapporten. Utkastet har flere `[FYLL INN]`-felt som bare gruppen kan svare på. Planen om å være ferdig med koden rundt 8.12 holdt ikke, og arbeidet ligger omtrent to dager bak.
+- **Push:** grenen er pushet (`f54c937..5581be9`).
+- **PR #25** («Story 3.4: prognose på opplastede data») er laget mot `main`. Den har Hva, Verifisering, Review, Se særlig på og en sjekkliste for kontrollen på forhåndsvisningen. Vercel har bygget forhåndsvisningen uten feil.
+- `docs/refleksjonsrapport-utkast.md` er fortsatt utracket og er ikke med i PR-en.
+
+### Åpne punkter
+- Kontrollen på forhåndsvisningen av PR #25 og fletting står allerede i `issues.md` (FR6b (3), ECH2 og forhåndshentingen).
+- **3.6:** Fredrik avgjør om norsk CSV (FR21b) skal kuttes for å få tid til refleksjonsrapporten.
