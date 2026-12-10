@@ -121,11 +121,13 @@ Etter rettingene kjørte hovedøkta hele verifiseringen på nytt: `pytest` 1 176
 ## 2026-12-10 kl. 17:26 — Fredrik Ervik
 
 ### Oppgave
-Fredrik spurte hva neste steg i prosjektet er, og ba meg deretter pushe grenen og lage PR for Story 3.4.
+Fredrik spurte hva neste steg i prosjektet er, og ba meg deretter pushe grenen og lage PR for Story 3.4. Etterpå ba han meg kontrollere forhåndsvisningen av PR-en (oppdatert kl. 17:45).
 
 ### Plan
 - Lese `sprint-status.yaml`, loggen og `issues.md` for å finne neste steg.
 - Pushe `story/3-4-prognose-pa-opplastede-data` og lage PR til `main` i samme form som PR #24.
+- Kjøre Playwright-skriptet for 3.4 (53 sjekker, i scratchpad fra 2026-12-09) mot forhåndsvisningen. Det krever hemmeligheten «Protection Bypass for Automation».
+- Siden det ikke gikk: kontrollere sidene, RSC-filene og API-et med `vercel curl` i stedet.
 
 ### Resultat
 - **Neste steg:** 3.4 står som `review`, og grenen lå 4 commits foran origin uten PR. Etter 3.4 gjenstår 3.5 (CSV med komma) og 3.6 (norsk CSV). Jeg anbefalte å bli ferdig med 3.4 og 3.5 10.–11.12, kutte 3.6 slik planen allerede åpner for, og bruke tiden fram til 15.12 på refleksjonsrapporten. Utkastet har flere `[FYLL INN]`-felt som bare gruppen kan svare på. Planen om å være ferdig med koden rundt 8.12 holdt ikke, og arbeidet ligger omtrent to dager bak.
@@ -133,6 +135,16 @@ Fredrik spurte hva neste steg i prosjektet er, og ba meg deretter pushe grenen o
 - **PR #25** («Story 3.4: prognose på opplastede data») er laget mot `main`. Den har Hva, Verifisering, Review, Se særlig på og en sjekkliste for kontrollen på forhåndsvisningen. Vercel har bygget forhåndsvisningen uten feil.
 - `docs/refleksjonsrapport-utkast.md` er fortsatt utracket og er ikke med i PR-en.
 
+**Kontroll av forhåndsvisningen** (`g01-ervik-kristiansen-ifpffuuhs-fredrik-ervik.vercel.app`, `dpl_H7RCtvxZNNCtXiPby9L4skUdAZnv`):
+- **Nettleserskriptet er ikke kjørt.** Forhåndsvisningen krever innlogging. Da jeg prøvde å lese bypass-hemmeligheten fra prosjektet med `vercel api`, avviste tillatelsessjekken i auto-modus kommandoen, og jeg prøvde ikke andre veier.
+- **Med `vercel curl`:** 20 sjekker uten feil (skriptet `kontroll-3-4-vercel.sh` i scratchpad):
+  - `/`, `/opplasting/`, `/anlegg/` og `/anlegg/?opplastet=1` gir 200 med HTML, og bygget har `OpplastetLytter`.
+  - `POST /api/opplasting` med `gyldig_tre_anlegg.xlsx` gir 200 med tre anlegg. Bodyen laget som `foresporsel` i `detaljutfall.ts` gir 200 med `kilde = opplastet` for Testvik (sør), Nordvik (nord) og Ukjentvik (valgt nord).
+  - Ugyldig område, uke 54, uke utenfor serien, duplikat, tom serie, NaN og −1 gir 422, ikke 500.
+- **Forhåndshentingen (RSC):** på Vercel gir stien klienten ber om, `__next.<side>.__PAGE__.txt`, 200 med `text/plain` for både `/anlegg/` og `/opplasting/`. 404-ene kommer altså bare lokalt, når FastAPI serverer eksporten.
+- **ECH2, indirekte:** navigasjonen henter `<side>/index.txt`, og Vercel svarer 200 med `text/plain` for `/`, `/anlegg/` og `/opplasting/`. Next godtar `text/plain` i en statisk eksport, så «Vis prognose» bør bli en vanlig navigasjon på klienten. En nettleser som teller dokumentforespørslene, har ikke kontrollert det.
+- **Uhell:** den første `vercel curl` kjørte i repoet fordi `cd` feilet, og koblet mappen til prosjektet: den laget `.vercel/` og la `.vercel` til i `.gitignore`. Jeg fjernet mappen og satte `.gitignore` tilbake, så repoet er som før.
+
 ### Åpne punkter
-- Kontrollen på forhåndsvisningen av PR #25 og fletting står allerede i `issues.md` (FR6b (3), ECH2 og forhåndshentingen).
+- **Nettleserkontrollen av 3.4 på Vercel:** FR6b (3), ECH2 og de 53 sjekkene er ikke kjørt på Vercel. Fredrik avgjør om det skal gjøres på forhåndsvisningen, med bypass-hemmeligheten, eller i produksjonen etter flettingen, slik som for 3.3.
 - **3.6:** Fredrik avgjør om norsk CSV (FR21b) skal kuttes for å få tid til refleksjonsrapporten.
