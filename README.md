@@ -137,7 +137,7 @@ Samspill på forsiden og i toppfeltet:
   - Kontroll: `/` med tom lagring, og etter at `marin.sistViste` er slettet.
 - [x] 2026-12-09 **FR6b (3)** Etter at brukeren har sett opplastede data, viser neste åpning det sist viste innebygde anlegget, eller forsiden. Opplastede data vises aldri.
   - Kontroll: Tobbeholmane (10054), så Nordvik fra `gyldig_tre_anlegg.xlsx` på `/anlegg/?opplastet=1`. En ny fane med `/` åpner Tobbeholmane med «Sist viste anlegg», og `localStorage` har bare `marin.sistViste` med `10054`. Uten husket anlegg åpner en ny fane forsiden. Test: `frontend/tests/husketAnlegg.test.ts` og `opplastetData.test.ts`.
-  - Kontrollert lokalt i Chrome og Firefox, ikke på Vercel ennå.
+  - Kontrollert i Chrome og Firefox, lokalt 2026-12-09 og i produksjonen på Vercel 2026-12-10 etter flettingen av PR #25 (`6feb269`).
 - [x] 2026-12-07 **FR6b (4)** Finnes ikke det huskede lokalitetsnummeret lenger i datagrunnlaget, åpnes forsiden uten feilmelding.
   - Kontroll: `marin.sistViste` satt til `99999999`. Forsiden vises, og nøkkelen er borte.
 - [x] 2026-12-07 **FR6b (5)** Nettleseren inneholder ingen lusetall fra Marin, bare lokalitetsnummeret.
@@ -266,7 +266,8 @@ Samspill med opplastede data:
   - Logoen, «Bytt anlegg», søket, «Søk / bytt» og «Last opp egne tall» tømmer dataene. Tilbake og så fram, ny lasting og en lenke til `/anlegg/?opplastet=1` uten data gir opplastingssiden.
   - Serverfeil gir meldingen og «Prøv igjen». En fil der høyeste verdi er 450, gir y-aksen 0–500 med steg på 100.
   - 320 px med et filnavn på 95 tegn gir ingen vannrett rulling, og filnavnet brytes inne i statusboksen.
-  - Kontrollert 2026-12-09 med Playwright 1.59, lokalt mot bygget: 53 sjekker uten feil i både Chrome 158 og Firefox 148. Ikke kontrollert på Vercel ennå.
+  - «Vis prognose» gir ingen ny dokumentforespørsel, så dataene i minnet beholdes (ECH2).
+  - Kontrollert med Playwright 1.59 i Chrome 158 og Firefox 148, uten feil: 2026-12-09 lokalt mot bygget (53 sjekker), og 2026-12-10 i produksjonen på Vercel etter flettingen av PR #25 (`6feb269`), 54 sjekker med ECH2.
 
 ### Gråtoner og deuteranopi
 
