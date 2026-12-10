@@ -121,13 +121,15 @@ Etter rettingene kjørte hovedøkta hele verifiseringen på nytt: `pytest` 1 176
 ## 2026-12-10 kl. 17:26 — Fredrik Ervik
 
 ### Oppgave
-Fredrik spurte hva neste steg i prosjektet er, og ba meg deretter pushe grenen og lage PR for Story 3.4. Etterpå ba han meg kontrollere forhåndsvisningen av PR-en (oppdatert kl. 17:45).
+Fredrik spurte hva neste steg i prosjektet er, og ba meg deretter pushe grenen og lage PR for Story 3.4. Etterpå ba han meg kontrollere forhåndsvisningen av PR-en (oppdatert kl. 17:45). Til slutt valgte han å flette PR #25 og kjøre nettleserskriptet mot produksjonen, slik som for 3.3 (oppdatert kl. 18:00).
 
 ### Plan
 - Lese `sprint-status.yaml`, loggen og `issues.md` for å finne neste steg.
 - Pushe `story/3-4-prognose-pa-opplastede-data` og lage PR til `main` i samme form som PR #24.
 - Kjøre Playwright-skriptet for 3.4 (53 sjekker, i scratchpad fra 2026-12-09) mot forhåndsvisningen. Det krever hemmeligheten «Protection Bypass for Automation».
 - Siden det ikke gikk: kontrollere sidene, RSC-filene og API-et med `vercel curl` i stedet.
+- Flette PR #25 med en merge-commit, vente på produksjonen og kjøre skriptet der i Chrome og Firefox, med en ny sjekk for ECH2.
+- Etter flettingen: lage grenen for 3.5 fra `main`, sette 3.4 til `done` og rette README og `deferred-work.md` der, som etter PR #24.
 
 ### Resultat
 - **Neste steg:** 3.4 står som `review`, og grenen lå 4 commits foran origin uten PR. Etter 3.4 gjenstår 3.5 (CSV med komma) og 3.6 (norsk CSV). Jeg anbefalte å bli ferdig med 3.4 og 3.5 10.–11.12, kutte 3.6 slik planen allerede åpner for, og bruke tiden fram til 15.12 på refleksjonsrapporten. Utkastet har flere `[FYLL INN]`-felt som bare gruppen kan svare på. Planen om å være ferdig med koden rundt 8.12 holdt ikke, og arbeidet ligger omtrent to dager bak.
@@ -145,6 +147,14 @@ Fredrik spurte hva neste steg i prosjektet er, og ba meg deretter pushe grenen o
 - **ECH2, indirekte:** navigasjonen henter `<side>/index.txt`, og Vercel svarer 200 med `text/plain` for `/`, `/anlegg/` og `/opplasting/`. Next godtar `text/plain` i en statisk eksport, så «Vis prognose» bør bli en vanlig navigasjon på klienten. En nettleser som teller dokumentforespørslene, har ikke kontrollert det.
 - **Uhell:** den første `vercel curl` kjørte i repoet fordi `cd` feilet, og koblet mappen til prosjektet: den laget `.vercel/` og la `.vercel` til i `.gitignore`. Jeg fjernet mappen og satte `.gitignore` tilbake, så repoet er som før.
 
+**Fletting og kontroll i produksjonen:**
+- De to loggcommitene (`103a999`, `9023d3d`) ble pushet til PR-grenen før flettingen. PR #25 er flettet med merge-commit `6feb269`, og Vercel bygget produksjonen uten feil. `https://g01-ervik-kristiansen.vercel.app` har 3.4: `POST /api/prognose` med tom body gir 422, ikke 501.
+- **Nettleserskriptet** (`sjekk-3-4-prod.mjs` i scratchpad, kopi av skriptet fra 2026-12-09) ga **54 av 54 sjekker uten feil i både Chrome 158 og Firefox 148** i produksjonen. Den nye sjekken er ECH2: ingen av de 12 klikkene på «Vis prognose» ga en ny dokumentforespørsel, og alle endte på `/anlegg/?opplastet=1`. FR6b (3) (F1–F9) består.
+- **Forhåndshentingen** ga ingen 404 i produksjonen, i noen av nettleserne.
+- **Grenen `story/3-5-csv-med-komma-fr21`** er laget fra `main` (`6feb269`), med to commits som ikke er pushet:
+  - `9cf910f` setter 3.4 til `done` i `sprint-status.yaml`;
+  - `963a629` fjerner «ikke på Vercel ennå» i README (FR6b (3) og «Detaljsiden med opplastede data», med en ny linje for ECH2) og gir ECH2 i `deferred-work.md` notisen «Løst 2026-12-10». Versjonsskjevhet rett etter en ny publisering er ikke prøvd, og det står i notisen.
+- **Lukket i `issues.md`:** kontrollen på Vercel av 3.4 og ECH2.
+
 ### Åpne punkter
-- **Nettleserkontrollen av 3.4 på Vercel:** FR6b (3), ECH2 og de 53 sjekkene er ikke kjørt på Vercel. Fredrik avgjør om det skal gjøres på forhåndsvisningen, med bypass-hemmeligheten, eller i produksjonen etter flettingen, slik som for 3.3.
 - **3.6:** Fredrik avgjør om norsk CSV (FR21b) skal kuttes for å få tid til refleksjonsrapporten.
