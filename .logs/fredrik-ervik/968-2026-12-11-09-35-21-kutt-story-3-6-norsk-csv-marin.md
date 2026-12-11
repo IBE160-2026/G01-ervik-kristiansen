@@ -3,7 +3,7 @@
 ## 2026-12-11 kl. 09:35 — Fredrik Ervik
 
 ### Oppgave
-Fredrik bestemte at Story 3.6 (norsk CSV med semikolon og desimalkomma, FR21b) skal kuttes, så det blir tid til refleksjonsrapporten før fristen 15.12. Han skrev først «Kutt story 2.6», men rettet det til 3.6. Story 2.6 er ferdig og ble ikke rørt.
+Fredrik bestemte at Story 3.6 (norsk CSV med semikolon og desimalkomma, FR21b) skal kuttes, så det blir tid til refleksjonsrapporten før fristen 15.12. Han skrev først «Kutt story 2.6», men rettet det til 3.6. Story 2.6 er ferdig og ble ikke rørt. Etterpå ba han om push og PR.
 
 ### Plan
 - Merk 3.6 som kuttet og Epic 3 som ferdig i `sprint-status.yaml`, uten å endre planleggingsdokumentene.
@@ -25,6 +25,7 @@ Fredrik bestemte at Story 3.6 (norsk CSV med semikolon og desimalkomma, FR21b) s
   - Semikolonfiler gir meldingen for ukjent format, som nevner CSV med komma og Excel.
 - **Minnet om fristen** er oppdatert: 3.6 er kuttet, og resten av tiden går til refleksjonsrapporten.
 - **`issues.md`:** punktet om å avgjøre 3.6 er lukket.
+- **PR:** Fredrik ba om push og PR. Grenen `epic-3-avslutning` er pushet, og PR #27 til `main` er laget. Vercel bygget forhåndsvisningen uten feil, og PR-en kan flettes.
 
 ### Åpne punkter
 - Fredrik: avgjør om PRD-en og `epics.md` skal si at FR21b og Story 3.6 er kuttet. Det kan også være verdt å nevne i refleksjonsrapporten.
