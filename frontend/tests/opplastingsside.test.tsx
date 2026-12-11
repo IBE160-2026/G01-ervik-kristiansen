@@ -108,21 +108,26 @@ describe('siden', () => {
 });
 
 describe('filfeltet', () => {
-  it('er et ekte filfelt for xlsx med etiketten «Fil» og hjelpeteksten', () => {
+  it('er et ekte filfelt for csv og xlsx med etiketten «Fil» og hjelpeteksten', () => {
     const html = tegn(START);
     const felt = tagg(html, IDER.fil);
     expect(felt).toMatch(/type="file"/);
-    expect(attr(felt, 'accept')).toBe('.xlsx');
+    // Filtypene, ikke MIME-typer (utsatt fra Story 3.3).
+    expect(attr(felt, 'accept')).toBe('.csv,.xlsx');
     expect(attr(felt, 'aria-labelledby')).toBe(`${IDER.filetikett} ${IDER.velgFil}`);
     expect(attr(felt, 'aria-describedby')).toBe(IDER.hjelp);
     expect(attr(felt, 'aria-invalid')).toBeUndefined();
     expect(html).toMatch(new RegExp(`<label id="${IDER.filetikett}" for="${IDER.fil}"[^>]*>Fil</label>`));
     expect(html).toMatch(new RegExp(`<label id="${IDER.velgFil}" for="${IDER.fil}"[^>]*>Velg fil</label>`));
-    expect(html).toMatch(new RegExp(`<p id="${IDER.hjelp}"[^>]*>Excel-uttrekk fra BarentsWatch.</p>`));
+    expect(html).toMatch(
+      new RegExp(
+        `<p id="${IDER.hjelp}"[^>]*>CSV med kolonnene år, uke og voksne_hunnlus, eller Excel-uttrekk fra BarentsWatch.</p>`,
+      ),
+    );
   });
 
-  it('hjelpeteksten nevner ikke CSV, som ikke er bygd', () => {
-    expect(tekster.opplasting.hjelpetekst).not.toMatch(/csv/i);
+  it('hjelpeteksten nevner ikke norsk CSV med semikolon, som ikke er bygd (Story 3.6)', () => {
+    expect(tekster.opplasting.hjelpetekst).not.toMatch(/semikolon|desimalkomma/i);
   });
 
   it('viser filnavnet når en fil er valgt, og feltet peker fortsatt bare på hjelpeteksten', () => {
