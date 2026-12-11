@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-18-2026 13:39
-last_updated: 12-11-2026 09:05
+last_updated: 12-11-2026 09:35
 project: Marin
 project_key: NOKEY
 tracking_system: file-system
@@ -59,12 +59,13 @@ development_status:
   2-11-sjekkliste-og-tilgjengelighetskontroll: done
   epic-2-retrospective: optional
 
-  epic-3: in-progress
+  epic-3: done  # 3.1–3.5 er ferdige, og 3.6 er kuttet
   3-1-api-kontrakten-for-opplasting: done
   3-2-lese-og-validere-excel-fil: done
   3-3-opplastingssiden: done
   3-4-prognose-på-opplastede-data: done
-  3-5-csv-med-komma-fr21: review
+  3-5-csv-med-komma-fr21: done
+  # Kuttet 2026-12-11 av Fredrik for å få tid til refleksjonsrapporten før 15.12. Norsk CSV (FR21b) er ikke bygd.
   3-6-norsk-csv-fr21b: backlog
   epic-3-retrospective: optional
 eiere:

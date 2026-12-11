@@ -276,7 +276,8 @@ Samspill med opplastede data:
   - `gyldig_windows_1252.csv` og `gyldig_utf8_bom_crlf.csv` gir det samme.
   - `desimalkomma.csv` gir «Rad 7: «0,3» – fila bruker komma som skilletegn, så tallet må ha desimalpunktum (0.3).» med fokus på feiloverskriften, og `semikolon.csv` gir meldingen for ukjent format.
   - `annen_kolonne.csv`, `kolonne_uten_navn.csv` og `kolonne_flere_ganger.csv` gir hver sin melding om overskriften, uten radnummer og uten områdevalg.
-  - Kontrollert 2026-12-11 med Playwright 1.59, lokalt mot bygget: 38 sjekker uten feil i både Chrome 158 og Firefox 148. Ikke kontrollert på Vercel ennå.
+  - Kontrollert 2026-12-11 med Playwright 1.59 i Chrome 158 og Firefox 148, uten feil: lokalt mot bygget, og i produksjonen på Vercel etter flettingen av PR #26 (`4f68ab4`). Begge gangene ga 38 sjekker per nettleser.
+  - Forhåndsvisningen av PR #26 ble røyktestet med `vercel curl`. 12 CSV-filer og `gyldig_tre_anlegg.xlsx` ga samme svar fra `POST /api/opplasting` som lokalt, og `POST /api/prognose` ga 200 med anlegget fra `gyldig_utf8.csv`.
 
 ### Gråtoner og deuteranopi
 

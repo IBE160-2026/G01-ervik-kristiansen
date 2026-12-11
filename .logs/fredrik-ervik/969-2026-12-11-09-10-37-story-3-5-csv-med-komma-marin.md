@@ -3,7 +3,7 @@
 ## 2026-12-11 kl. 09:10 — Fredrik Ervik
 
 ### Oppgave
-Fredrik ba om å starte Story 3.5 (CSV med komma, FR21) med bmad-build på grenen `story/3-5-csv-med-komma-fr21`. Kari skal kunne laste opp lusetall fra sitt eget regneark som CSV, og ikke bare Excel-uttrekk fra BarentsWatch. Økta startet 2026-12-10, etter flettingen av PR #25 for 3.4 og kontrollen i produksjonen (se [story-3-4-prognose-pa-opplastede-data-marin](970-2026-12-08-16-04-21-story-3-4-prognose-pa-opplastede-data-marin.md)).
+Fredrik ba om å starte Story 3.5 (CSV med komma, FR21) med bmad-build på grenen `story/3-5-csv-med-komma-fr21`. Kari skal kunne laste opp lusetall fra sitt eget regneark som CSV, og ikke bare Excel-uttrekk fra BarentsWatch. Økta startet 2026-12-10, etter flettingen av PR #25 for 3.4 og kontrollen i produksjonen (se [story-3-4-prognose-pa-opplastede-data-marin](970-2026-12-08-16-04-21-story-3-4-prognose-pa-opplastede-data-marin.md)). Deretter ba han om push og PR, og så om røyktest av forhåndsvisningen, fletting og nettleserskriptet mot produksjonen.
 
 ### Plan
 - bmad-build fra repoets egen skillkopi. Spec: [`spec-3-5-csv-med-komma-fr21.md`](../../_bmad-output/implementation-artifacts/spec-3-5-csv-med-komma-fr21.md).
@@ -46,7 +46,15 @@ Fredrik ba om å starte Story 3.5 (CSV med komma, FR21) med bmad-build på grene
 - **README:** rad for CSV-opplasting i sjekklisten, med «Ikke kontrollert på Vercel ennå».
 - **Status:** `sprint-status.yaml` har 3.5 som `review`, og specen er `done`.
 - **Kjent grense, står i specen:** når `voksne_hunnlus` ikke er siste kolonne, og en rad både mangler den siste verdien og har desimalkomma uten anførselstegn, flyttes verdiene uten melding.
+- **Røyktest av forhåndsvisningen** av PR #26 med `vercel curl`, kjørt fra scratchpad: 17 av 17 sjekker uten feil, og repoet ble ikke koblet til Vercel.
+  - Opplastingssiden har den nye hjelpeteksten og `accept=".csv,.xlsx"`.
+  - 12 CSV-filer og `gyldig_tre_anlegg.xlsx` ga samme svar fra `POST /api/opplasting` som den samme koden lokalt (`forventet35.py` og `kontroll-3-5-vercel.sh` i scratchpad).
+  - `POST /api/prognose` ga 200 med anlegget fra `gyldig_utf8.csv`.
+- **Fletting:** PR #26 er flettet med merge-commit (`4f68ab4`), og Vercel publiserte den i produksjonen.
+- **Nettleserskriptet mot produksjonen** (https://g01-ervik-kristiansen.vercel.app): 76 av 76 sjekker uten feil, 38 i Chrome 158 og 38 i Firefox 148.
+- **Etter flettingen:** grenen `story/3-6-norsk-csv-fr21b` er laget fra `main`, ikke pushet. På den grenen:
+  - 3.5 er satt til `done` i `sprint-status.yaml` (`1e696d1`).
+  - README-raden er krysset av for Vercel, og «Ikke kontrollert på Vercel ennå» er fjernet (`48eb93b`).
 
 ### Åpne punkter
-- Story 3.5: kontroll på Vercel av CSV-opplastingen gjennom funksjonen (PR #26). Kryss deretter av og fjern «Ikke kontrollert på Vercel ennå» i README.
 - Story 3.5 (2-E3 i `deferred-work.md`): opplastingen lager alle radfeilene før API-et kutter ved 20. En laget CSV på 4 MB med ugyldige rader kan gi millioner av `Feil` og bruke mye minne og tid. Det gjelder også Excel.
