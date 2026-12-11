@@ -16,7 +16,7 @@ Fredrik ba om å starte Story 3.5 (CSV med komma, FR21) med bmad-build på grene
 - **Runde 1:** fant at et desimalkomma uten anførselstegn ble lest som 0,00 uten feil når fila hadde en ekstra kolonne (G1, intent_gap). Fredrik valgte at fila bare kan ha de tre kolonnene, og at den bygde koden rettes i stedet for å tilbakestilles. Det er et avvik fra arbeidsflyten. Endringen står i Spec Change Log.
 
 ### Resultat
-- **Commit:** lokalt i `0fc8df3` («Story 3.5: CSV med komma (FR21)»), ikke pushet.
+- **Commit og PR:** `0fc8df3` («Story 3.5: CSV med komma (FR21)»). Fredrik ba om push og PR: grenen er pushet, og PR #26 til `main` er laget. Vercel bygget forhåndsvisningen uten feil, og PR-en kan flettes.
 - **Ny leser `backend/src/marin/kilder/csv.py`:**
   - UTF-8 med eller uten BOM, ellers Windows-1252.
   - Fila må ha nøyaktig kolonnene `år`, `uke` og `voksne_hunnlus`. En annen kolonne, en kolonne uten navn eller en kolonne flere ganger gir en melding om overskriften, og da leses ingen rader.
@@ -48,5 +48,5 @@ Fredrik ba om å starte Story 3.5 (CSV med komma, FR21) med bmad-build på grene
 - **Kjent grense, står i specen:** når `voksne_hunnlus` ikke er siste kolonne, og en rad både mangler den siste verdien og har desimalkomma uten anførselstegn, flyttes verdiene uten melding.
 
 ### Åpne punkter
-- Story 3.5: PR til `main` og kontroll på Vercel av CSV-opplastingen gjennom funksjonen. Kryss deretter av og fjern «Ikke kontrollert på Vercel ennå» i README.
+- Story 3.5: kontroll på Vercel av CSV-opplastingen gjennom funksjonen (PR #26). Kryss deretter av og fjern «Ikke kontrollert på Vercel ennå» i README.
 - Story 3.5 (2-E3 i `deferred-work.md`): opplastingen lager alle radfeilene før API-et kutter ved 20. En laget CSV på 4 MB med ugyldige rader kan gi millioner av `Feil` og bruke mye minne og tid. Det gjelder også Excel.
