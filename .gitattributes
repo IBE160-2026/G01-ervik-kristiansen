@@ -1,0 +1,3 @@
+# Testfilene for CSV-opplasting lagres byte for byte. Uten dette bytter git linjeskiftene
+# med core.autocrlf, og variantene med LF og CRLF blir ikke det de sier de er.
+backend/tests/data/opplasting/*.csv -text

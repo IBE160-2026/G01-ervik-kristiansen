@@ -247,7 +247,7 @@ export function Opplastingsvisning({ skjema, id, vedFil, velgAnlegg, velgOmrade,
           <input
             id={ider.fil}
             type="file"
-            accept=".xlsx"
+            accept=".csv,.xlsx"
             onChange={vedFil}
             onClick={(hendelse) => {
               hendelse.currentTarget.value = '';

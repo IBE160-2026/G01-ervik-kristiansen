@@ -218,7 +218,7 @@ async def last_opp(
     """
     # Hele bodyen leses i minnet. Den skrives aldri til disk og holdes ikke etter svaret (AD-4).
     innhold = await request.body()
-    # Lesingen av xlsx er CPU-arbeid. I en egen tråd stopper den ikke andre forespørsler.
+    # Lesingen av fila er CPU-arbeid. I en egen tråd stopper den ikke andre forespørsler.
     return await run_in_threadpool(bygg_opplastingssvar, filnavn, innhold, inneverende_ar)
 
 

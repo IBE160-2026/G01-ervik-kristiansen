@@ -40,13 +40,14 @@ export const tekster = {
   },
   /**
    * Opplastingssiden `/opplasting/` (`components/Opplastingsskjema.tsx`), ordrett fra EXPERIENCE.md
-   * og skissen `key-opplasting.html`. Hjelpeteksten nevner bare formatene som er bygd, og Story 3.5
-   * legger CSV til. Feilene i fila og områdeteksten kommer fra API-et.
+   * og skissen `key-opplasting.html`. Hjelpeteksten nevner bare formatene som er bygd: CSV med komma
+   * (Story 3.5) og Excel, ikke norsk CSV med semikolon (Story 3.6). Feilene i fila og områdeteksten
+   * kommer fra API-et.
    */
   opplasting: {
     overskrift: 'Last opp egne tall',
     fil: 'Fil',
-    hjelpetekst: 'Excel-uttrekk fra BarentsWatch.',
+    hjelpetekst: 'CSV med kolonnene år, uke og voksne_hunnlus, eller Excel-uttrekk fra BarentsWatch.',
     velgFil: 'Velg fil',
     leser: 'Leser fila …',
     feiloverskrift: (antall: number) => `Fila har ${antall} feil. Marin har ikke laget noen prognose.`,

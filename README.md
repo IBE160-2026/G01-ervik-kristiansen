@@ -16,6 +16,8 @@ uv run pytest  # kjører alle backendtestene
 
 To av testene leser hele BarentsWatch-utdraget, og én kjører backtesten på hele datasettet, så testene tar omtrent ett til to minutter.
 
+CSV-opplastingen testes i `backend/tests/test_csv.py` og `test_opplasting.py`, med én testfil i `backend/tests/data/opplasting/` per feiltype og per godkjent variant (UTF-8, UTF-8 med BOM og CRLF, og Windows-1252), som `tests/lag_opplastingsfiler.py` lager byte for byte.
+
 ### API-et
 
 API-et er en FastAPI-app i `backend/src/marin/api/`. Den startes på port 8000, som beskrevet under [Kjøring](#kjøring). Rutene og svarmodellene vises da på http://127.0.0.1:8000/docs. Appen leser `datasett.json` og `backtest.json` én gang ved oppstart. Uten en gyldig `backtest.json` starter appen likevel, men usikkerhetsteksten har da ingen tall, og én advarsel skrives til stderr. CORS tillater bare `http://localhost:3000`, der frontenden kjører i utvikling.
@@ -137,7 +139,7 @@ Samspill på forsiden og i toppfeltet:
   - Kontroll: `/` med tom lagring, og etter at `marin.sistViste` er slettet.
 - [x] 2026-12-09 **FR6b (3)** Etter at brukeren har sett opplastede data, viser neste åpning det sist viste innebygde anlegget, eller forsiden. Opplastede data vises aldri.
   - Kontroll: Tobbeholmane (10054), så Nordvik fra `gyldig_tre_anlegg.xlsx` på `/anlegg/?opplastet=1`. En ny fane med `/` åpner Tobbeholmane med «Sist viste anlegg», og `localStorage` har bare `marin.sistViste` med `10054`. Uten husket anlegg åpner en ny fane forsiden. Test: `frontend/tests/husketAnlegg.test.ts` og `opplastetData.test.ts`.
-  - Kontrollert lokalt i Chrome og Firefox, ikke på Vercel ennå.
+  - Kontrollert i Chrome og Firefox, lokalt 2026-12-09 og i produksjonen på Vercel 2026-12-10 etter flettingen av PR #25 (`6feb269`).
 - [x] 2026-12-07 **FR6b (4)** Finnes ikke det huskede lokalitetsnummeret lenger i datagrunnlaget, åpnes forsiden uten feilmelding.
   - Kontroll: `marin.sistViste` satt til `99999999`. Forsiden vises, og nøkkelen er borte.
 - [x] 2026-12-07 **FR6b (5)** Nettleseren inneholder ingen lusetall fra Marin, bare lokalitetsnummeret.
@@ -266,7 +268,15 @@ Samspill med opplastede data:
   - Logoen, «Bytt anlegg», søket, «Søk / bytt» og «Last opp egne tall» tømmer dataene. Tilbake og så fram, ny lasting og en lenke til `/anlegg/?opplastet=1` uten data gir opplastingssiden.
   - Serverfeil gir meldingen og «Prøv igjen». En fil der høyeste verdi er 450, gir y-aksen 0–500 med steg på 100.
   - 320 px med et filnavn på 95 tegn gir ingen vannrett rulling, og filnavnet brytes inne i statusboksen.
-  - Kontrollert 2026-12-09 med Playwright 1.59, lokalt mot bygget: 53 sjekker uten feil i både Chrome 158 og Firefox 148. Ikke kontrollert på Vercel ennå.
+  - «Vis prognose» gir ingen ny dokumentforespørsel, så dataene i minnet beholdes (ECH2).
+  - Kontrollert med Playwright 1.59 i Chrome 158 og Firefox 148, uten feil: 2026-12-09 lokalt mot bygget (53 sjekker), og 2026-12-10 i produksjonen på Vercel etter flettingen av PR #25 (`6feb269`), 54 sjekker med ECH2.
+- [x] 2026-12-11 **CSV-opplasting** (Story 3.5), med testfilene i `backend/tests/data/opplasting/`:
+  - Filfeltet har `accept=".csv,.xlsx"`, og hjelpeteksten er «CSV med kolonnene år, uke og voksne_hunnlus, eller Excel-uttrekk fra BarentsWatch.». Filvelgeren åpnes fra «Velg fil» og tar en `.csv`-fil.
+  - `gyldig_utf8.csv` (PRD-eksempelet) gir områdevalget uten forhåndsvalg og uten anleggsvalg. «Vis prognose» gir detaljsiden med filnavnet som tittel, ingen stedslinje, «Dine opplastede tall: gyldig_utf8.csv» i statusboksen, 0,06, 0,12 og 0,24 i uke 30–33 og analyseukene 33–30 med uke 33 valgt. Nettleserlagringen har ingenting fra fila.
+  - `gyldig_windows_1252.csv` og `gyldig_utf8_bom_crlf.csv` gir det samme.
+  - `desimalkomma.csv` gir «Rad 7: «0,3» – fila bruker komma som skilletegn, så tallet må ha desimalpunktum (0.3).» med fokus på feiloverskriften, og `semikolon.csv` gir meldingen for ukjent format.
+  - `annen_kolonne.csv`, `kolonne_uten_navn.csv` og `kolonne_flere_ganger.csv` gir hver sin melding om overskriften, uten radnummer og uten områdevalg.
+  - Kontrollert 2026-12-11 med Playwright 1.59, lokalt mot bygget: 38 sjekker uten feil i både Chrome 158 og Firefox 148. Ikke kontrollert på Vercel ennå.
 
 ### Gråtoner og deuteranopi
 

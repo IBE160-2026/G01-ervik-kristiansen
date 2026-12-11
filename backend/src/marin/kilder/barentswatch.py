@@ -6,8 +6,10 @@ opplastingen (Story 3.2) bruker den til brukerens egne filer, slik at samme fil 
 serie begge veier.
 
 Leseren sjekker det som trengs for å lage kjernens typer. Årsgrensen i FR24 gjelder bare
-når `inneverende_ar` sendes inn, slik opplastingen gjør. Filstørrelsen og meldingen for ukjent
-format med formatene opplastingen godtar, ligger i `marin.kilder.opplasting`.
+når `inneverende_ar` sendes inn, slik opplastingen gjør. Sjekkene av år, uke og lusetall som
+ikke avhenger av formatet, ligger i `marin.kilder.regler` og deles med CSV-leseren.
+Filstørrelsen og meldingen for ukjent format med formatene opplastingen godtar, ligger i
+`marin.kilder.opplasting`.
 """
 
 import io
@@ -17,8 +19,9 @@ from typing import Final
 
 import openpyxl
 
+from marin.kilder import regler
 from marin.kilder.feil import Feil
-from marin.kjerne.formatering import format_uke
+from marin.kilder.regler import fang
 from marin.kjerne.modeller import AnleggInfo, Serie, Telling, Uke
 
 ARK: Final = "Lakselus per fisk"
@@ -37,9 +40,6 @@ PAKREVDE: Final = (LOKALITETSNR, AR, UKE, VOKSNE_HUNNLUS)
 FEIL_FORMAT: Final = f"Fila er ikke et Excel-uttrekk fra BarentsWatch med arket «{ARK}»."
 """Feilen når fila ikke er xlsx eller mangler arket. Opplastingen bytter den ut med sin egen."""
 
-FORSTE_AR: Final = 2000
-"""Det første året en opplastet fil kan ha (FR24). Det siste er inneværende år."""
-
 # Feltene i AnleggInfo og kolonnene de hentes fra.
 _INFO: Final = (("navn", NAVN), ("kommune", KOMMUNE), ("fylke", FYLKE))
 
@@ -52,9 +52,9 @@ def les(
     """Leser et Excel-uttrekk og gir anleggene sortert på lokalitetsnummer, og feilene.
 
     Rader etter `til_og_med` hoppes over før anleggene lages (FR1). Med `inneverende_ar` må
-    året i hver rad være fra FORSTE_AR til og med det (FR24). En rad med feil kommer ikke
-    med, og ved duplikat beholdes den første raden. Navn, kommune og fylke hentes felt for
-    felt fra den nyeste raden der feltet har verdi (AD-11, avgjort 2026-11-23).
+    året i hver rad være fra `regler.FORSTE_AR` til og med det (FR24). En rad med feil kommer
+    ikke med, og ved duplikat beholdes den første raden. Navn, kommune og fylke hentes felt
+    for felt fra den nyeste raden der feltet har verdi (AD-11, avgjort 2026-11-23).
     """
     if not isinstance(innhold, bytes):
         raise TypeError(f"innhold må være bytes, ikke {type(innhold).__name__}")
@@ -104,10 +104,6 @@ class _Samling:
     info: dict[str, tuple[Uke, str]] = field(default_factory=dict)
 
 
-class _Radfeil(Exception):
-    """En feil i én celle. Teksten er meldingen uten «Rad N: »."""
-
-
 def _les_rader(rader, til_og_med: Uke | None, inneverende_ar: int | None) -> tuple[list[Anlegg], list[Feil]]:
     overskrift = next(rader, None) or ()
     kolonner: dict[str, int] = {}
@@ -132,28 +128,16 @@ def _les_rader(rader, til_og_med: Uke | None, inneverende_ar: int | None) -> tup
             return rad[indeks] if indeks is not None and indeks < len(rad) else None
 
         radfeil: list[str] = []
-        nr = _fang(radfeil, _heltall, celle(LOKALITETSNR), LOKALITETSNR)
-        ar = _fang(radfeil, _heltall, celle(AR), AR)
-        ukenr = _fang(radfeil, _heltall, celle(UKE), UKE)
-        uke = None
-        ar_innenfor = ar is not None and (inneverende_ar is None or FORSTE_AR <= ar <= inneverende_ar)
-        if ar is not None and not ar_innenfor:
-            # Meldes også når uka mangler, så brukeren ser alle feilene i raden på én gang.
-            radfeil.append(f"året {ar} er utenfor {FORSTE_AR}–{inneverende_ar}.")
-        if ar is not None and ukenr is not None:
-            if ar_innenfor:
-                uke = _fang(radfeil, _uke, ar, ukenr)
-            else:
-                # Uke 1–53 meldes også, men uke 53 kan bare sjekkes mot et gyldig år.
-                _fang(radfeil, _ukenr, ukenr)
+        nr = fang(radfeil, _heltall, celle(LOKALITETSNR), LOKALITETSNR)
+        ar = fang(radfeil, _heltall, celle(AR), AR)
+        ukenr = fang(radfeil, _heltall, celle(UKE), UKE)
+        uke = regler.uke(radfeil, ar, ukenr, inneverende_ar)
         if uke is not None and til_og_med is not None and uke > til_og_med:
             continue
-        verdi = _fang(radfeil, _lusetall, celle(VOKSNE_HUNNLUS))
+        verdi = fang(radfeil, _lusetall, celle(VOKSNE_HUNNLUS))
 
         if nr is not None and uke is not None:
-            forste = forste_rad.setdefault((nr, uke), radnr)
-            if forste != radnr:
-                radfeil.append(f"{format_uke(uke)} finnes allerede i rad {forste}.")
+            regler.duplikat(radfeil, forste_rad, (nr, uke), uke, radnr)
         if radfeil:
             feil += [Feil.i_rad(radnr, tekst) for tekst in radfeil]
             continue
@@ -175,15 +159,6 @@ def _les_rader(rader, til_og_med: Uke | None, inneverende_ar: int | None) -> tup
     return anlegg, feil
 
 
-def _fang(radfeil: list[str], funksjon, *argumenter):
-    """Kaller funksjonen. Gir den _Radfeil, legges teksten i radfeil og svaret blir None."""
-    try:
-        return funksjon(*argumenter)
-    except _Radfeil as feil:
-        radfeil.append(str(feil))
-        return None
-
-
 def _er_tom(verdi: object) -> bool:
     return verdi is None or (isinstance(verdi, str) and not verdi.strip())
 
@@ -197,49 +172,26 @@ def _vis(verdi: object) -> str:
 
 def _heltall(verdi: object, kolonne: str) -> int:
     if _er_tom(verdi):
-        raise _Radfeil(f"«{kolonne}» mangler.")
+        raise regler.mangler(kolonne)
     if isinstance(verdi, int) and not isinstance(verdi, bool):
         return verdi
     # Excel lagrer alle tall som flyttall, så 2025.0 er et heltall.
     if isinstance(verdi, float) and verdi.is_integer():
         return int(verdi)
-    raise _Radfeil(f"«{kolonne}» må være et heltall, ikke «{_vis(verdi)}».")
-
-
-def _ukenr(ukenr: int) -> None:
-    if not 1 <= ukenr <= 53:
-        raise _Radfeil(f"uke {ukenr} finnes ikke. Uke må være 1–53.")
-
-
-def _uke(ar: int, ukenr: int) -> Uke:
-    _ukenr(ukenr)
-    try:
-        return Uke(ar, ukenr)
-    except ValueError:
-        # For år som finnes i kalenderen, kan bare uke 53 være ugyldig.
-        if 1 <= ar <= 9999:
-            raise _Radfeil(f"{ar} har ikke uke 53.") from None
-        raise _Radfeil(f"året {ar} finnes ikke i kalenderen.") from None
+    raise regler.ikke_heltall(kolonne, _vis(verdi))
 
 
 def _lusetall(verdi: object) -> Decimal | None:
     if _er_tom(verdi):
         return None
     if isinstance(verdi, bool) or not isinstance(verdi, (int, float)):
-        raise _Radfeil(f"lusetallet «{_vis(verdi)}» er ikke et tall.")
+        raise regler.ikke_et_tall(_vis(verdi))
     try:
         # Via tekst, så 0,145 blir 0,145 og ikke flyttallet like under (Telling avrunder).
         tall = Decimal(str(verdi))
     except InvalidOperation:
-        raise _Radfeil(f"lusetallet «{_vis(verdi)}» er ikke et tall.") from None
-    if not tall.is_finite():
-        raise _Radfeil(f"lusetallet «{_vis(verdi)}» er ikke et tall.")
-    if tall < 0:
-        raise _Radfeil(f"lusetallet «{_vis(verdi)}» er negativt.")
-    if tall.adjusted() >= 20:
-        # Så store tall kan ikke avrundes til 2 desimaler med Decimal sin standardpresisjon.
-        raise _Radfeil(f"lusetallet «{_vis(verdi)}» er for stort.")
-    return tall
+        raise regler.ikke_et_tall(_vis(verdi)) from None
+    return regler.lusetall(tall, _vis(verdi))
 
 
 def _tekst(verdi: object) -> str | None:

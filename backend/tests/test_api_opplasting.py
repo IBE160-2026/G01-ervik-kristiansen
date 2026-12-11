@@ -1,4 +1,4 @@
-"""Tester for `POST /api/opplasting` og svaret i marin.api.opplasting (Story 3.2, AD-4, AD-13).
+"""Tester for `POST /api/opplasting` og svaret i marin.api.opplasting (Story 3.2 og 3.5, AD-4, AD-13).
 
 Appen lages på nytt for modulen med inneværende år satt til 2026, så testene ikke avhenger
 av klokka (AD-5). Filene lages i minnet med hjelp_xlsx, eller leses fra tests/data/opplasting/.
@@ -106,6 +106,56 @@ def test_filnavnet_avgjor_ikke_formatet_for_gyldig_xlsx(klient, filnavn):
 def test_filnavnet_avgjor_ikke_formatet_for_fil_som_ikke_er_xlsx(klient):
     svar = last_opp(klient, (MAPPE / "ukjent_format.txt").read_bytes(), "lus.xlsx")
     assert svar["feil"] == [{"rad": None, "melding": UKJENT_FORMAT}]
+
+
+# CSV med komma (Story 3.5)
+
+
+def test_gyldig_csv_gir_ett_anlegg_uten_info_og_uten_utledet_omraade(klient):
+    svar = last_opp(klient, (MAPPE / "gyldig_utf8_bom_crlf.csv").read_bytes(), "mine tall.csv")
+    assert svar == {
+        "filnavn": "mine tall.csv",
+        "anlegg": [
+            {
+                "info": {"lokalitetsnr": None, "navn": None, "kommune": None, "fylke": None},
+                "serie": {
+                    "tellinger": [
+                        {"uke": {"ar": 2026, "uke": 30}, "verdi": 0.06},
+                        {"uke": {"ar": 2026, "uke": 31}, "verdi": 0.12},
+                        {"uke": {"ar": 2026, "uke": 32}, "verdi": None},
+                        {"uke": {"ar": 2026, "uke": 33}, "verdi": 0.24},
+                    ]
+                },
+                # Brukeren velger sør eller nord (FR23a).
+                "omrade_utledet": None,
+                "omrade_tekst": None,
+                "analyseuker": [
+                    {"ar": 2026, "uke": 33},
+                    {"ar": 2026, "uke": 32},
+                    {"ar": 2026, "uke": 31},
+                    {"ar": 2026, "uke": 30},
+                ],
+                "standard_analyseuke": {"ar": 2026, "uke": 33},
+            }
+        ],
+        "feil": [],
+        "antall_feil": 0,
+    }
+
+
+def test_csv_med_desimalkomma_gir_feilen_med_rad(klient):
+    svar = last_opp(klient, (MAPPE / "desimalkomma.csv").read_bytes(), "lus.csv")
+    assert svar == {
+        "filnavn": "lus.csv",
+        "anlegg": [],
+        "feil": [
+            {
+                "rad": 7,
+                "melding": "Rad 7: «0,3» – fila bruker komma som skilletegn, så tallet må ha desimalpunktum (0.3).",
+            }
+        ],
+        "antall_feil": 1,
+    }
 
 
 def test_omraadet_utledes_av_fylket_og_er_null_uten_fylke(klient):
